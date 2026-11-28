@@ -1378,7 +1378,29 @@ function TabelaIndicador({ dados, formatar }: { dados: DadoEixo01[]; formatar: (
   </div>;
 }
 
-function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; aba: "grafico" | "tabela" }) {
+function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; aba: "grafico" | "tabela" }) {
+  const [escolha,setEscolha]=useState("");
+  const registros=dados.filter(d=>d.id_indicador===indicador.indicador_id);
+  const tipo=(indicador.tipo_visualizacao??"").trim().toLowerCase();
+  const periodos=Array.from(new Set(registros.filter(d=>String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean)))
+    .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
+  const temporal=["linhas","comparativo"].includes(tipo);
+  const permite=aba==="grafico" && !["tabela","texto"].includes(tipo) && periodos.length>1;
+  const selecionado=(periodos.includes(escolha)||(temporal&&escolha==="__todos__"))?escolha:temporal?"__todos__":periodos[0];
+  const recorte=permite && selecionado!=="__todos__" ? registros.filter(d=>d.periodo.trim()===selecionado):registros;
+  return <>
+    {permite && <div className="radar-history-filter" style={{marginBottom:16}}>
+      <label htmlFor="radar-periodo-principal">Período de referência</label>
+      <select id="radar-periodo-principal" value={selecionado} onChange={e=>setEscolha(e.target.value)}>
+        {temporal&&<option value="__todos__">Todos os períodos</option>}
+        {periodos.map(p=><option key={p} value={p}>{exibirPeriodo(p)}</option>)}
+      </select>
+    </div>}
+    <VisualizacaoEixo1 indicador={indicador} dados={recorte} dadosHistoricos={registros} aba={aba} />
+  </>;
+}
+
+function VisualizacaoEixo1({ indicador, dados, dadosHistoricos, aba }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; dadosHistoricos: DadoEixo01[]; aba: "grafico" | "tabela" }) {
   const [metrica, setMetrica] = useState("");
   const [ordem, setOrdem] = useState<"maior" | "menor">("maior");
   const [visaoPeriodo,setVisaoPeriodo] = useState<"atual"|"historico">("atual");
@@ -1589,6 +1611,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const linhaY = (v: number) => 250-(v-minLinha)/(maxLinha-minLinha)*210;
   const metricasComparacao = ["1.2.2", "1.2.5"].includes(indicador.indicador_id);
   const comparacaoCompleta = linhas.filter(d => !metricasComparacao || !metricaUFAtual || d.metrica === metricaUFAtual);
+  const historicoCompleto = dadosHistoricos.filter(d=>d.tipo_valor!=="texto" && String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)) && (!metricasComparacao || !metricaUFAtual || d.metrica===metricaUFAtual));
   const comparacao = tipo === "linhas" && graficoTemporal
     ? comparacaoCompleta
     : registrosMaisRecentes(comparacaoCompleta);
@@ -1603,7 +1626,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     return compararCategoriasGrafico(categoriaA,categoriaB,Number(a.valor),Number(b.valor),faixasEtariasBarras);
   });
   const temHistoricoComparavel = new Map<string,Set<string>>();
-  for (const d of comparacaoCompleta) {
+  for (const d of historicoCompleto) {
     const chave=chaveSerieHistorica(d);
     if (!temHistoricoComparavel.has(chave)) temHistoricoComparavel.set(chave,new Set());
     if (d.periodo.trim()) temHistoricoComparavel.get(chave)!.add(d.periodo.trim());
@@ -1716,10 +1739,10 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
       </div>}
 
       {aba==="grafico" && permiteAlternar && <div className="radar-period-mode" role="group" aria-label="Visualização temporal">
-        <button type="button" className={visaoPeriodo==="atual"?"active":""} aria-pressed={visaoPeriodo==="atual"} onClick={()=>setVisaoPeriodo("atual")}>Comparação atual</button>
+        <button type="button" className={visaoPeriodo==="atual"?"active":""} aria-pressed={visaoPeriodo==="atual"} onClick={()=>setVisaoPeriodo("atual")}>Comparação por período</button>
         <button type="button" className={visaoPeriodo==="historico"?"active":""} aria-pressed={visaoPeriodo==="historico"} onClick={()=>setVisaoPeriodo("historico")}>Evolução histórica</button>
       </div>}
-      {aba==="grafico" && permiteAlternar && visaoPeriodo==="historico" && <HistoricoIndicador dados={comparacaoCompleta} formatar={fmt} />}
+      {aba==="grafico" && permiteAlternar && visaoPeriodo==="historico" && <HistoricoIndicador dados={historicoCompleto} formatar={fmt} />}
       {aba === "grafico" && !graficoTemporal && (!permiteAlternar || visaoPeriodo==="atual") && <>
         {tipo === "linhas" && <p style={{marginBottom:12}}>Comparação dos valores disponíveis.</p>}
         {/* A métrica só é filtrada para a comparação por UF. */}
@@ -2118,7 +2141,7 @@ export default function RadarClient({
                         </div>
                       )}
                       {dadosEixo01.some(d => d.id_indicador === selecionado.indicador_id) ? (
-                        <VisualizacaoEixo1 indicador={selecionado} dados={dadosEixo01} aba={abaVisualizacao} />
+                        <VisualizacaoComPeriodo indicador={selecionado} dados={dadosEixo01} aba={abaVisualizacao} />
                       ) : (
                         <div className="radar-chart-empty" role="status">
                           <div className="radar-chart-grid" aria-hidden="true" />
