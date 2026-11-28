@@ -944,7 +944,7 @@ function escalaLinhas(valores: number[], percentual = false) {
 }
 
 function inicioFaixaEtaria(rotulo: string): number | null {
-  const texto = rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const texto = rotulo.split(" · ").map(p=>p.trim()).find(p=>/^\d{1,3}\s*(?:[-–—−]|\+|a\s|até\s)/i.test(p))?.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim() ?? rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   // Rótulos compactos de idade (4–6, 12-13, 16+) também são faixas.
   // Limites plausíveis evitam interpretar intervalos de anos-calendário como idade.
   const compacto = texto.match(/^(?:entre\s+)?(\d{1,3})\s*(?:a|ate|[-–—−])\s*(\d{1,3})(?:\s*anos?)?$/);
@@ -960,6 +960,9 @@ function inicioFaixaEtaria(rotulo: string): number | null {
   if (acima) return Number(acima[1]) + 1;
   const simples = texto.match(/\b(\d{1,3})\s*anos?\b/);
   return simples ? Number(simples[1]) : null;
+}
+function categoriaSemIdade(nome:string):boolean {
+  return /^(?:total(?: geral)?|ignorado|ignorada|n[aã]o informad[oa]|sem informa[çc][ãa]o|idade desconhecida|n[aã]o preenchid[oa])$/i.test(nome.trim());
 }
 function compararCategoriasGrafico(a: string, b: string, valorA: number, valorB: number, etarias: boolean): number {
   if (etarias) {
@@ -1728,16 +1731,6 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const comparacao = tipo === "linhas" && graficoTemporal
     ? comparacaoCompleta
     : registrosMaisRecentes(comparacaoCompleta);
-  const categoriasParaOrdenar = comparacao.map(d =>
-    d.categoria_recorte.trim() || d.serie_subrecorte.trim() || d.territorio.trim()
-  );
-  const faixasEtariasBarras = categoriasParaOrdenar.length > 0 &&
-    categoriasParaOrdenar.every(nome => inicioFaixaEtaria(nome) !== null);
-  const ordered = [...comparacao].sort((a,b) => {
-    const categoriaA = a.categoria_recorte.trim() || a.serie_subrecorte.trim() || a.territorio.trim();
-    const categoriaB = b.categoria_recorte.trim() || b.serie_subrecorte.trim() || b.territorio.trim();
-    return compararCategoriasGrafico(categoriaA,categoriaB,Number(a.valor),Number(b.valor),faixasEtariasBarras);
-  });
   // A aba Tabela preserva todos os períodos e dados históricos, sem o recorte do gráfico.
   const registrosTabela = [...comparacaoCompleta].sort((a,b) =>
     ordenarPeriodo(b.periodo) - ordenarPeriodo(a.periodo) ||
@@ -1780,6 +1773,13 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     if (distintos(d => d.periodo) > 1) return exibirPeriodo(d.periodo);
     return d.categoria_recorte || d.serie_subrecorte || d.territorio || exibirPeriodo(d.periodo);
   };
+  // Ordena pela dimensão efetivamente exibida, e não por uma categoria fixa
+  // que pode conter o sexo enquanto a faixa etária está na série.
+  const categoriasParaOrdenar = comparacao.map(rotuloBarra);
+  const faixasEtariasBarras = categoriasParaOrdenar.some(nome=>inicioFaixaEtaria(nome)!==null) &&
+    (categoriasParaOrdenar.every(nome=>inicioFaixaEtaria(nome)!==null || categoriaSemIdade(nome)) ||
+     /faixa\s+et[aá]ria|idade/i.test(indicador.titulo));
+  const ordered = [...comparacao].sort((a,b)=>compararCategoriasGrafico(rotuloBarra(a),rotuloBarra(b),Number(a.valor),Number(b.valor),faixasEtariasBarras));
   const max = Math.max(1,...ordered.map(d => Math.abs(valorExibicao(d))));
   const avisos = Array.from(new Set(validos.filter(d => d.situacao && d.situacao !== "conferido").map(d => d.situacao)));
   const serieX = tipo === "linhas" || tipo === "barras_populacao";
