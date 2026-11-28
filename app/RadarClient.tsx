@@ -1717,7 +1717,19 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   }
   const isPir = tipo === "piramide";
   if (isPir && aba === "grafico") {
-    const faixas = Array.from(new Set(validos.map(d => d.categoria_recorte)))
+    const sexoPir = (rotulo:string) => {
+      const n=(rotulo??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+      if(/^(?:sexo\s+)?(?:feminino|feminina|f|mulher(?:es)?|meninas?)$/.test(n))return "f";
+      if(/^(?:sexo\s+)?(?:masculino|masculina|m|homem|homens|meninos?)$/.test(n))return "m";
+      return null;
+    };
+    const registrosPir = validos.flatMap(d=>{
+      const sexoSerie=sexoPir(d.serie_subrecorte),sexoCategoria=sexoPir(d.categoria_recorte);
+      const sexo=sexoSerie??sexoCategoria??sexoPir(d.metrica??"");
+      const faixa=(sexoSerie?d.categoria_recorte:sexoCategoria?d.serie_subrecorte:d.categoria_recorte).trim();
+      return sexo&&faixa&&Number.isFinite(valorExibicao(d))?[{d,sexo,faixa}]:[];
+    });
+    const faixas = Array.from(new Set(registrosPir.map(r => r.faixa)))
       .filter(Boolean)
       .sort((a, b) => {
         const idadeInicial = (faixa: string) => {
@@ -1726,28 +1738,31 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
         };
         return (inicioFaixaEtaria(a) ?? idadeInicial(a)) - (inicioFaixaEtaria(b) ?? idadeInicial(b)) || a.localeCompare(b, "pt-BR", { numeric: true });
       });
-    const percentualPir = validos.every(ehPercentual);
-    const maxPir = Math.max(0, ...validos.map(d => Math.abs(valorExibicao(d)))) || 1;
-    const fmtPir = (n: number) => Math.abs(n).toLocaleString("pt-BR", {maximumFractionDigits:percentualPir?2:0})+(percentualPir?"%":"");
+    const percentualPir = registrosPir.length>0 && registrosPir.every(r=>ehPercentual(r.d));
+    const maxPir = Math.max(0, ...registrosPir.map(r => Math.abs(valorExibicao(r.d)))) || 1;
+    const fmtPir = (n: number|null) => n===null?"—":Math.abs(n).toLocaleString("pt-BR", {maximumFractionDigits:percentualPir?2:0})+(percentualPir?"%":"");
+    if(!registrosPir.length)return <p>Não foi possível identificar os recortes de sexo nos dados deste período.</p>;
     return (
       <div style={{padding:"16px 4px"}}>
         <div style={{display:"grid",gridTemplateColumns:"1fr 125px 1fr",gap:12,marginBottom:14,textAlign:"center",fontWeight:700}}>
           <span>Homens</span><span>Faixa etária</span><span>Mulheres</span>
         </div>
         {faixas.map(faixa => {
-          const homens = Math.abs(valorExibicao(validos.find(d => d.categoria_recorte === faixa && /homens/i.test(d.serie_subrecorte)) ?? {valor:0} as DadoEixo01));
-          const mulheres = Math.abs(valorExibicao(validos.find(d => d.categoria_recorte === faixa && /mulheres/i.test(d.serie_subrecorte)) ?? {valor:0} as DadoEixo01));
+          const registroHomens=registrosPir.find(r=>r.faixa===faixa&&r.sexo==="m");
+          const registroMulheres=registrosPir.find(r=>r.faixa===faixa&&r.sexo==="f");
+          const homens=registroHomens?Math.abs(valorExibicao(registroHomens.d)):null;
+          const mulheres=registroMulheres?Math.abs(valorExibicao(registroMulheres.d)):null;
           return <div key={faixa} style={{display:"grid",gridTemplateColumns:"1fr 125px 1fr",alignItems:"center",gap:12,marginBottom:8}}>
             <div style={{display:"flex",justifyContent:"flex-end",alignItems:"center",gap:8}}>
               <small>{fmtPir(homens)}</small>
               <div style={{width:"75%",display:"flex",justifyContent:"flex-end"}}>
-                <div title={`Homens: ${fmtPir(homens)}`} style={{width:`${homens/maxPir*100}%`,height:22,background:"#42B9EB",borderRadius:"5px 0 0 5px"}} />
+                <div title={`Homens: ${fmtPir(homens)}`} style={{width:`${(homens??0)/maxPir*100}%`,height:22,background:"#42B9EB",borderRadius:"5px 0 0 5px"}} />
               </div>
             </div>
             <span style={{fontSize:12,textAlign:"center"}}>{faixa}</span>
             <div style={{display:"flex",alignItems:"center",gap:8}}>
               <div style={{width:"75%"}}>
-                <div title={`Mulheres: ${fmtPir(mulheres)}`} style={{width:`${mulheres/maxPir*100}%`,height:22,background:"#6D2DAD",borderRadius:"0 5px 5px 0"}} />
+                <div title={`Mulheres: ${fmtPir(mulheres)}`} style={{width:`${(mulheres??0)/maxPir*100}%`,height:22,background:"#6D2DAD",borderRadius:"0 5px 5px 0"}} />
               </div>
               <small>{fmtPir(mulheres)}</small>
             </div>
