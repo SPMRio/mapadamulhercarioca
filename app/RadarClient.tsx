@@ -1,6 +1,7 @@
 "use client";
 
 import RadarInfografico from "./RadarInfografico";
+import { regioes } from "./regioes-administrativas";
 
 import {
   useEffect,
@@ -1444,6 +1445,51 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
   </>;
 }
 
+function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}) {
+  const [ativa,setAtiva]=useState<number|null>(null);
+  const [recorte,setRecorte]=useState("");
+  const normalizar=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const localizar=(d:DadoEixo01)=>{
+    for(const texto of [d.categoria_recorte,d.territorio,d.serie_subrecorte]){
+      const n=normalizar(texto??"");
+      const codigo=n.match(/^(?:ra\s+)?0*(\d+)$/);
+      const achou=regioes.find(([id,nome])=>{
+        const nomeNormal=normalizar(nome);
+        return n===nomeNormal || n.replace(/^(?:(?:ra|regiao administrativa)\s+)?(?:[ivxlcdm]+|\d+)\s+/,"")===nomeNormal || n.replace(/^(?:ra|regiao administrativa)\s+(?:de\s+)?/,"")===nomeNormal || (codigo&&Number(codigo[1])===id);
+      });
+      if(achou)return achou[0];
+    }
+    return null;
+  };
+  const associados=dados.map(d=>({d,id:localizar(d)})).filter(x=>x.id!==null);
+  const chave=(d:DadoEixo01)=>JSON.stringify([localizar({...d,categoria_recorte:"",territorio:""})!==null?"":d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
+  const opcoes=Array.from(new Map(associados.map(({d})=>[chave(d),[d.serie_subrecorte,d.metrica,d.unidade_dado].filter(Boolean).join(" · ")||"Total"])).entries());
+  const atual=opcoes.some(([k])=>k===recorte)?recorte:opcoes[0]?.[0];
+  const porRa=new Map<number,DadoEixo01[]>();
+  for(const {d,id} of associados){if(id===null||chave(d)!==atual)continue;if(!porRa.has(id))porRa.set(id,[]);porRa.get(id)!.push(d);}
+  const unicos=new Map(Array.from(porRa).filter(([,ds])=>ds.length===1).map(([id,ds])=>[id,ds[0]]));
+  const valores=Array.from(unicos.values()).map(valorExibicao);
+  const min=valores.length?Math.min(...valores):0,max=valores.length?Math.max(...valores):0;
+  const paleta=["#eee2f7","#d3b6eb","#af7ed5","#8846b7","#542083"];
+  const cor=(d?:DadoEixo01)=>!d?"#e2e5e9":paleta[max===min?2:Math.min(4,Math.floor((valorExibicao(d)-min)/(max-min)*5))];
+  const regiao=regioes.find(([id])=>id===ativa);
+  const dadoAtivo=ativa===null?undefined:unicos.get(ativa);
+  const fmtNumero=(v:number)=>v.toLocaleString("pt-BR",{maximumFractionDigits:2})+(valores.length&&Array.from(unicos.values()).every(ehPercentual)?"%":"");
+  return <div style={{padding:16}}>
+    {opcoes.length>1&&<div className="radar-history-filter"><label htmlFor="radar-ra-recorte">Recorte do mapa</label><select id="radar-ra-recorte" value={atual} onChange={e=>{setRecorte(e.target.value);setAtiva(null);}}>{opcoes.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></div>}
+    <svg viewBox="-12 -12 742 395" role="group" aria-label="Mapa das regiões administrativas do Rio de Janeiro" style={{width:"100%",maxHeight:570,display:"block",background:"#f9f7fc",borderRadius:12}}>
+      {regioes.map(([id,nome,path])=>{const d=unicos.get(id);return <path key={id} d={path} fill={cor(d)} fillRule="evenodd" stroke={ativa===id?"#17365a":"#fff"} strokeWidth={ativa===id?2:0.8} tabIndex={0} role="button" aria-label={nome+": "+(d?formatar(d):"Sem dados")} style={{cursor:"pointer"}} onMouseEnter={()=>setAtiva(id)} onFocus={()=>setAtiva(id)} onClick={()=>setAtiva(id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setAtiva(id);}}}><title>{nome+": "+(d?formatar(d):"Sem dados")}</title></path>;})}
+    </svg>
+    <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:14}}>
+      <small>{fmtNumero(min)}</small><div style={{display:"flex",width:160,height:12,borderRadius:6,overflow:"hidden"}}>{paleta.map(c=><span key={c} style={{background:c,flex:1}}/>)}</div><small>{fmtNumero(max)}</small><span style={{width:12,height:12,background:"#e2e5e9",marginLeft:12}}/><small>Sem dados</small>
+    </div>
+    <p role="status" style={{minHeight:24,marginTop:12}}>{regiao?<><strong>{regiao[1]}</strong> · {dadoAtivo?formatar(dadoAtivo):"Sem dados para este recorte"}</>:"Passe o cursor ou selecione uma região para consultar o valor."}</p>
+    <small>{unicos.size} de {regioes.length} regiões com valores únicos no recorte. Limites simplificados para visualização.</small>
+    {porRa.size!==unicos.size&&<p>Algumas regiões possuem mais de um registro no mesmo recorte e não foram agregadas automaticamente.</p>}
+    {!associados.length&&<p>Não foi possível relacionar os nomes ou códigos das regiões aos dados publicados.</p>}
+  </div>;
+}
+
 function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; aba: "grafico" | "tabela" }) {
   const [metrica, setMetrica] = useState("");
   const [ordem, setOrdem] = useState<"maior" | "menor">("maior");
@@ -1458,6 +1504,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     : ["1.2.2", "1.2.5"].includes(indicador.indicador_id) ? "barras"
     : tipoCadastrado;
   const fmt = formatarDadoIndicador;
+  if (aba==="grafico" && (tipo==="mapa_ra" || /gesta[çc][ãa]o entre adolescentes,? por regi[ãa]o administrativa/i.test(indicador.titulo))) return <MapaRegioesAdministrativas dados={validos} formatar={fmt} />;
   if (tipo === "tabela") return <TabelaIndicador dados={registros} formatar={fmt} />;
   if (tipo === "texto" && aba === "grafico") return (
     <div className="radar-world-grid">
