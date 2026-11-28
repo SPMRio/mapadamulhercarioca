@@ -597,9 +597,8 @@ function GraficoRendimento({ dados, aba }: { dados: DadoEixo01[]; aba: "grafico"
     { nome: "Homens", cor: "#42B9EB" },
   ];
   const valores = publicados.map(d => Number(d.valor));
-  const min = Math.floor(Math.min(...valores) / 250) * 250;
-  const max = Math.ceil(Math.max(...valores) / 250) * 250;
-  const amplitude = max > min ? max - min : 1;
+  const {piso:min,teto:max,marcas}=escalaLinhas(valores);
+  const amplitude = max-min;
   const W = 900, H = 390, left = 88, right = 28, top = 30, bottom = 54;
   const x = (i: number) => left + (periodos.length > 1 ? i / (periodos.length - 1) : 0.5) * (W-left-right);
   const y = (v: number) => top + (max-v)/amplitude * (H-top-bottom);
@@ -619,8 +618,7 @@ function GraficoRendimento({ dados, aba }: { dados: DadoEixo01[]; aba: "grafico"
       <svg viewBox={`0 0 ${W} ${H}`} role="img"
         aria-label="Rendimento médio mensal em reais por trimestre, mulheres e homens"
         style={{ width: "100%", height: "auto", display: "block" }}>
-        {[0,1,2,3,4].map(i => {
-          const valor = min + amplitude * i/4;
+        {marcas.map((valor,i) => {
           return <g key={i}>
             <line x1={left} x2={W-right} y1={y(valor)} y2={y(valor)} stroke="#e4dfeb" />
             <text x={left-12} y={y(valor)+4} fontSize="14" fill="#52657b" textAnchor="end">{moeda(valor)}</text>
@@ -795,14 +793,7 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
     .sort((a,b) => ordenarPeriodo(a)-ordenarPeriodo(b) || a.localeCompare(b,"pt-BR",{numeric:true}));
   const percentual = linhas.length > 0 && linhas.every(ehPercentual);
   const valor = valorExibicao;
-  const maior = Math.max(0,...linhas.map(d => valor(d)));
-  const menor = Math.min(0,...linhas.map(d => valor(d)));
-  const bruto = Math.max(0.01,(maior-menor)/4);
-  const potencia = 10 ** Math.floor(Math.log10(bruto));
-  const n = bruto/potencia;
-  const passo = (n<=1?1:n<=2?2:n<=5?5:10)*potencia;
-  const piso = Math.floor(menor/passo)*passo;
-  const teto = Math.max(piso+passo,Math.ceil(maior/passo)*passo);
+  const {piso,teto,marcas,formatar:formatarEixo} = escalaLinhas(linhas.map(valor),percentual);
   const formatar = (n:number) => n.toLocaleString("pt-BR",{maximumFractionDigits:percentual?9:2})+(percentual?"%":"");
   const cores = CORES_GRAFICOS;
   const paginas = Math.ceil(series.length/2);
@@ -830,18 +821,7 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
         ].filter(Boolean).join(" · ")||"Total";
         // Faixas etárias: menor idade primeiro. Outras categorias: maior valor primeiro.
         // Para preservar a comparação, usa o mesmo critério nos dois painéis.
-        const idadeInicial=(nome:string):number|null=>{
-          const texto=nome.toLowerCase().trim();
-          if (!/(?:anos?|idades?|faixa etária)/i.test(texto)) return null;
-          const menores=texto.match(/(?:menor(?:es)? de|menos de|abaixo de|até)\s*(\d{1,3})\s*anos?/);
-          if (menores) return 0;
-          const intervalo=texto.match(/(\d{1,3})\s*(?:a|até|[-–])\s*\d{1,3}\s*anos?/);
-          if (intervalo) return Number(intervalo[1]);
-          const aberto=texto.match(/(?:acima de|mais de)\s*(\d{1,3})\s*anos?/);
-          if (aberto) return Number(aberto[1]);
-          const idade=texto.match(/(\d{1,3})\s*anos?(?:\s*(?:e mais|ou mais|\+))?/);
-          return idade?Number(idade[1]):null;
-        };
+        const idadeInicial=inicioFaixaEtaria;
         const todasCategorias=Array.from(new Set(linhas.map(d=>d.categoria_recorte.trim()).filter(Boolean)));
         const saoFaixasEtarias=todasCategorias.length>0 && todasCategorias.every(c=>idadeInicial(c)!==null);
         const maiorPorCategoria=new Map<string,number>();
@@ -874,11 +854,10 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
           </div>
           <svg className="radar-comparativo-linechart" viewBox="0 0 520 315" role="img"
             aria-label={`Evolução por categoria e período de ${serie}`}>
-            {[0,1,2,3,4].map(i=>{
-              const tick=piso+(teto-piso)*i/4;
+            {marcas.map((tick,i)=>{
               return <g key={i}>
                 <line x1="65" x2="455" y1={y(tick)} y2={y(tick)} stroke="#e9e0f0"/>
-                <text x="57" y={y(tick)+4} fontSize="11" textAnchor="end" fill="#5d5375">{formatar(tick)}</text>
+                <text x="57" y={y(tick)+4} fontSize="11" textAnchor="end" fill="#5d5375">{formatarEixo(tick)}</text>
               </g>;
             })}
             {categorias.map((categoria,i)=>{
@@ -942,10 +921,32 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
 }
 
 // Ordenação compartilhada entre os gráficos: faixa etária crescente, demais valores decrescentes.
+// Escala comum para linhas: aproxima o domínio dos dados sem alterar os valores.
+function escalaLinhas(valores: number[], percentual = false) {
+  const finitos = valores.filter(Number.isFinite);
+  const minimo = finitos.length ? Math.min(...finitos) : 0;
+  const maximo = finitos.length ? Math.max(...finitos) : 1;
+  const amplitude = maximo - minimo;
+  const margem = amplitude > 0 ? amplitude * 0.1 : Math.max(Math.abs(maximo)*0.02, 0.01);
+  const inferior = minimo >= 0 ? Math.max(0, minimo-margem) : minimo-margem;
+  const superior = percentual && maximo <= 100 ? Math.min(100,maximo+margem) : maximo+margem;
+  const bruto = Math.max(Number.EPSILON,(superior-inferior)/4);
+  const potencia = 10 ** Math.floor(Math.log10(bruto));
+  const n = bruto/potencia;
+  const passo = (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*potencia;
+  const piso = Math.floor(inferior/passo)*passo;
+  const teto = Math.max(piso+passo,Math.ceil(superior/passo)*passo);
+  const marcas = Array.from({length:Math.round((teto-piso)/passo)+1},(_,i)=>piso+i*passo);
+  const casas = Math.min(15,Math.max(0,-Math.floor(Math.log10(passo))+1));
+  const formatar = (v:number)=>v.toLocaleString("pt-BR",{maximumFractionDigits:casas})+(percentual?"%":"");
+  return {piso,teto,marcas,formatar};
+}
+
 function inicioFaixaEtaria(rotulo: string): number | null {
   const texto = rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   if (!/\b(an(?:o|os)|idade|idades)\b/.test(texto)) return null;
-  if (/\b(menor(?:es)? de|menos de|abaixo de|ate)\s*\d+/.test(texto)) return 0;
+  const limite = texto.match(/\b(?:menor(?:es)? de|menos de|abaixo de|ate)\s*(\d{1,3})/);
+  if (limite) return Number(limite[1])-0.5;
   const entre = texto.match(/(?:entre\s+)?(\d{1,3})\s*(?:a|ate|[-–])\s*\d{1,3}\s*anos?/);
   if (entre) return Number(entre[1]);
   const acima = texto.match(/(?:acima de|mais de)\s*(\d{1,3})/);
@@ -979,7 +980,7 @@ function GraficoHorizontalAgrupado({dados,titulo,formatar}:{dados:DadoEixo01[];t
   }
   const maiorGrupo=(g:{dados:DadoEixo01[]})=>Math.max(...g.dados.map(d=>Math.abs(valorExibicao(d))));
   const linhas=[...grupos.values()].sort((a,b)=>{
-    if (dados.every(d=>d.id_indicador==="6.8.1")) {
+    if (dados.length > 0 && dados.every(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)) {
       const idadeA=inicioFaixaEtaria(a.dados[0].categoria_recorte) ?? Infinity;
       const idadeB=inicioFaixaEtaria(b.dados[0].categoria_recorte) ?? Infinity;
       if (idadeA !== idadeB) return idadeA-idadeB;
@@ -1283,14 +1284,12 @@ function HistoricoIndicador({dados,formatar}:{dados:DadoEixo01[];formatar:(d:Dad
   if (!escolhida) return <p className="radar-history-empty">Não há dois períodos comparáveis para construir uma evolução histórica deste recorte.</p>;
   const valores=escolhida.valores;
   const numeros=valores.map(valorExibicao);
-  const minimo=Math.min(0,...numeros),maximo=Math.max(0,...numeros);
-  const alcance=Math.max(1,maximo-minimo);
+  const {piso:minimo,teto:maximo,marcas,formatar:numeroEixo}=escalaLinhas(numeros,valores.every(ehPercentual));
+  const alcance=maximo-minimo;
   const x=(i:number)=>78+(valores.length === 1 ? 0.5 : i / (valores.length - 1))*748;
   const y=(valor:number)=>272-(valor-minimo)/alcance*220;
   const pontos=numeros.map((valor,i)=>`${x(i)},${y(valor)}`).join(" ");
   const intervaloRotulos=Math.max(1,Math.ceil(valores.length/8));
-  const unidadePercentual=valores.every(d=>d.unidade_dado==="%" || /percentual|proporção/i.test(d.metrica??""));
-  const numeroEixo=(n:number)=>n.toLocaleString("pt-BR",{maximumFractionDigits:unidadePercentual?2:Math.abs(n)<10?2:0});
   return <div className="radar-history-view">
     <div className="radar-history-filter">
       <label htmlFor="radar-history-series">Recorte da série histórica</label>
@@ -1301,8 +1300,7 @@ function HistoricoIndicador({dados,formatar}:{dados:DadoEixo01[];formatar:(d:Dad
     <p className="radar-history-note">Evolução de {valores.length} períodos disponíveis. Cada ponto representa um dado registrado para o mesmo recorte.</p>
     <div className="radar-history-figure">
       <svg viewBox="0 0 900 335" role="img" aria-label={`Evolução histórica: ${escolhida.nome}`} preserveAspectRatio="xMidYMid meet">
-        {[0,1,2,3,4].map(t=>{
-          const valor=minimo+alcance*t/4;
+        {marcas.map((valor,t)=>{
           return <g key={t}><line x1="78" x2="826" y1={y(valor)} y2={y(valor)} stroke="#e8dfee" strokeWidth="1.5"/>
             <text x="68" y={y(valor)+4} textAnchor="end" fontSize="12" fill="#52627b">{numeroEixo(valor)}</text></g>;
         })}
@@ -1567,7 +1565,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const periodos = Array.from(new Set(linhas.map(d => exibirPeriodo(d.periodo)))).sort((a,b) => ordenarPeriodo(a)-ordenarPeriodo(b) || a.localeCompare(b,"pt-BR",{numeric:true}));
   const nomeSerie = (d: DadoEixo01) => d.serie_subrecorte || d.categoria_recorte || (d.territorio && periodos.length > 1 ? d.territorio : "") || "Total";
   const seriesLinha = Array.from(new Set(linhas.map(nomeSerie))).filter(Boolean);
-  if (indicador.indicador_id === "6.8.1") seriesLinha.sort((a,b)=>{
+  if (seriesLinha.length > 0 && seriesLinha.every(nome=>inicioFaixaEtaria(nome)!==null)) seriesLinha.sort((a,b)=>{
     const idadeA=inicioFaixaEtaria(a) ?? Infinity;
     const idadeB=inicioFaixaEtaria(b) ?? Infinity;
     return idadeA===idadeB ? 0 : idadeA-idadeB;
@@ -1586,15 +1584,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     const multiplicador = normalizado <= 1 ? 1 : normalizado <= 2 ? 2 : normalizado <= 5 ? 5 : 10;
     return Math.max(1, multiplicador * potencia);
   };
-  const minimoOriginal = Math.min(0, ...valoresLinha);
-  const maximoOriginal = Math.max(0, ...valoresLinha);
-  const passoLinha = passoEixo(Math.max(Math.abs(minimoOriginal), Math.abs(maximoOriginal)));
-  const minLinha = Math.floor(minimoOriginal / passoLinha) * passoLinha;
-  const maxLinha = Math.max(passoLinha, Math.ceil(maximoOriginal / passoLinha) * passoLinha);
-  const marcasLinha = Array.from(
-    { length: Math.round((maxLinha - minLinha) / passoLinha) + 1 },
-    (_, i) => minLinha + i * passoLinha
-  );
+  const {piso:minLinha,teto:maxLinha,marcas:marcasLinha,formatar:formatarEixoLinha} = escalaLinhas(valoresLinha, linhas.length>0 && linhas.every(ehPercentual));
   const linhaX = (i: number) => 76 + (periodos.length > 1 ? i/(periodos.length-1) : .5)*700;
   const linhaY = (v: number) => 250-(v-minLinha)/(maxLinha-minLinha)*210;
   const metricasComparacao = ["1.2.2", "1.2.5"].includes(indicador.indicador_id);
@@ -1696,7 +1686,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
         aria-label={`Evolução de ${indicador.titulo}`}>
         {marcasLinha.map(v => {
           return <g key={v}><line x1="76" x2="776" y1={linhaY(v)} y2={linhaY(v)} stroke="#e8e0ec" />
-            <text x="65" y={linhaY(v)+5} fontSize="12" textAnchor="end" fill="#53657c">{Math.round(v).toLocaleString("pt-BR",{maximumFractionDigits:0})}</text></g>;
+            <text x="65" y={linhaY(v)+5} fontSize="12" textAnchor="end" fill="#53657c">{formatarEixoLinha(v)}</text></g>;
         })}
         {periodos.map((p,i) => <text key={p} x={linhaX(i)} y="277" fontSize="12" textAnchor="middle" fill="#53657c">{exibirPeriodo(p)}</text>)}
         {seriesLinha.map((serie,i) => {
