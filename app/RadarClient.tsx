@@ -945,6 +945,12 @@ function escalaLinhas(valores: number[], percentual = false) {
 
 function inicioFaixaEtaria(rotulo: string): number | null {
   const texto = rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  // Rótulos compactos de idade (4–6, 12-13, 16+) também são faixas.
+  // Limites plausíveis evitam interpretar intervalos de anos-calendário como idade.
+  const compacto = texto.match(/^(?:entre\s+)?(\d{1,3})\s*(?:a|ate|[-–—−])\s*(\d{1,3})(?:\s*anos?)?$/);
+  if (compacto && Number(compacto[1]) <= Number(compacto[2]) && Number(compacto[2]) <= 130) return Number(compacto[1]);
+  const aberto = texto.match(/^(\d{1,3})\s*(?:\+|anos?\s*(?:ou|e)\s*mais|(?:ou|e)\s*mais)$/);
+  if (aberto && Number(aberto[1]) <= 130) return Number(aberto[1]);
   if (!/\b(an(?:o|os)|idade|idades)\b/.test(texto)) return null;
   const limite = texto.match(/\b(?:menor(?:es)? de|menos de|abaixo de|ate)\s*(\d{1,3})/);
   if (limite) return Number(limite[1])-0.5;
@@ -957,8 +963,9 @@ function inicioFaixaEtaria(rotulo: string): number | null {
 }
 function compararCategoriasGrafico(a: string, b: string, valorA: number, valorB: number, etarias: boolean): number {
   if (etarias) {
-    const diferenca = (inicioFaixaEtaria(a) ?? Infinity) - (inicioFaixaEtaria(b) ?? Infinity);
-    if (diferenca !== 0) return diferenca;
+    const idadeA = inicioFaixaEtaria(a) ?? Infinity;
+    const idadeB = inicioFaixaEtaria(b) ?? Infinity;
+    if (idadeA !== idadeB) return idadeA - idadeB;
   } else if (valorA !== valorB) {
     return valorB - valorA;
   }
