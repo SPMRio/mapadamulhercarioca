@@ -1419,7 +1419,8 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
     if(!gruposHistoricos.has(chave)) gruposHistoricos.set(chave,new Set());
     gruposHistoricos.get(chave)!.add(d.periodo.trim());
   }
-  const temHistorico=aba==="grafico" && Array.from(gruposHistoricos.values()).some(p=>p.size>=2);
+  const ehMapa=["mapa","mapa_ra"].includes(tipo)||possuiTerritoriosRA(registros);
+  const temHistorico=aba==="grafico" && !ehMapa && Array.from(gruposHistoricos.values()).some(p=>p.size>=2);
   const mostrarHistorico=temHistorico && visao==="historico";
   const periodos=Array.from(new Set(registros.filter(d=>String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean)))
     .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
@@ -1460,6 +1461,13 @@ function possuiTerritoriosRA(dados:DadoEixo01[]):boolean {
 function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}) {
   const [ativa,setAtiva]=useState<number|null>(null);
   const [recorte,setRecorte]=useState("");
+  const [tooltip,setTooltip]=useState<{id:number;x:number;y:number}|null>(null);
+  const mapaRef=useRef<HTMLDivElement>(null);
+  const mostrar=(id:number,elemento:SVGPathElement,x?:number,y?:number)=>{
+    const box=mapaRef.current?.getBoundingClientRect();if(!box)return;
+    const r=elemento.getBoundingClientRect();
+    setAtiva(id);setTooltip({id,x:Math.max(8,Math.min(box.width-8,(x??r.left+r.width/2)-box.left)),y:(y??r.top+r.height/2)-box.top});
+  };
   const localizar=(d:DadoEixo01)=>identificarRA(d.territorio) ?? identificarRA(d.categoria_recorte);
   const associados=dados.map(d=>({d,id:localizar(d)})).filter(x=>x.id!==null);
   const categoriaMapa=(d:DadoEixo01)=>identificarRA(d.categoria_recorte)!==null?"":d.categoria_recorte;
@@ -1475,19 +1483,34 @@ function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formata
   const cor=(d?:DadoEixo01)=>!d?"#e2e5e9":paleta[max===min?2:Math.min(4,Math.floor((valorExibicao(d)-min)/(max-min)*5))];
   const regiao=regioes.find(([id])=>id===ativa);
   const dadoAtivo=ativa===null?undefined:unicos.get(ativa);
+  const ignorado=(d:DadoEixo01)=>localizar(d)===null && /(?:ignorad[oa]|nao (?:informad[oa]|preenchid[oa])|sem (?:informacao|territorio)|^999(?:\s|$))/i.test([d.categoria_recorte,d.territorio].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+  const corresponde=(d:DadoEixo01)=>{
+    if(!atual)return true;
+    const k=JSON.stringify(["",d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
+    return chave(d)===atual || k===atual;
+  };
+  const semTerritorio=dados.filter(d=>ignorado(d)&&corresponde(d));
+  const outros=dados.filter(d=>localizar(d)===null&&!ignorado(d)&&corresponde(d));
   const fmtNumero=(v:number)=>v.toLocaleString("pt-BR",{maximumFractionDigits:2})+(valores.length&&Array.from(unicos.values()).every(ehPercentual)?"%":"");
   return <div style={{padding:16}}>
-    {opcoes.length>1&&<div className="radar-history-filter"><label htmlFor="radar-ra-recorte">Recorte do mapa</label><select id="radar-ra-recorte" value={atual} onChange={e=>{setRecorte(e.target.value);setAtiva(null);}}>{opcoes.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></div>}
+    {opcoes.length>1&&<div className="radar-history-filter"><label htmlFor="radar-ra-recorte">Recorte do mapa</label><select id="radar-ra-recorte" value={atual} onChange={e=>{setRecorte(e.target.value);setAtiva(null);setTooltip(null);}}>{opcoes.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></div>}
+    <div style={{display:"flex",alignItems:"flex-start",gap:20,flexWrap:"wrap"}}>
+    <div ref={mapaRef} style={{position:"relative",flex:"1 1 480px",minWidth:0}} onMouseLeave={()=>{setAtiva(null);setTooltip(null);}}>
     <svg viewBox="-12 -12 742 395" role="group" aria-label="Mapa das regiões administrativas do Rio de Janeiro" style={{width:"100%",maxHeight:570,display:"block",background:"#f9f7fc",borderRadius:12}}>
-      {regioes.map(([id,nome,path])=>{const d=unicos.get(id);return <path key={id} d={path} fill={cor(d)} fillRule="evenodd" stroke={ativa===id?"#17365a":"#fff"} strokeWidth={ativa===id?2:0.8} tabIndex={0} role="button" aria-label={nome+": "+(d?formatar(d):"Sem dados")} style={{cursor:"pointer"}} onMouseEnter={()=>setAtiva(id)} onFocus={()=>setAtiva(id)} onClick={()=>setAtiva(id)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setAtiva(id);}}}><title>{nome+": "+(d?formatar(d):"Sem dados")}</title></path>;})}
+      {regioes.map(([id,nome,path])=>{const d=unicos.get(id);return <path key={id} d={path} fill={cor(d)} fillRule="evenodd" stroke={ativa===id?"#17365a":"#fff"} strokeWidth={ativa===id?2.2:0.8} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" tabIndex={0} role="button" aria-label={nome+": "+(d?formatar(d):"Sem dados")} style={{cursor:"pointer",outline:"none",transition:"stroke .12s,fill .12s"}} onMouseEnter={e=>mostrar(id,e.currentTarget,e.clientX,e.clientY)} onMouseMove={e=>mostrar(id,e.currentTarget,e.clientX,e.clientY)} onMouseLeave={()=>{setAtiva(null);setTooltip(null);}} onFocus={e=>mostrar(id,e.currentTarget)} onBlur={()=>{setAtiva(null);setTooltip(null);}} onClick={e=>mostrar(id,e.currentTarget)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();mostrar(id,e.currentTarget);}if(e.key==="Escape"){setAtiva(null);setTooltip(null);}}}/>;})}
+      {ativa!==null&&<path d={regioes.find(([id])=>id===ativa)?.[2]} fill="none" stroke="#17365a" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" pointerEvents="none"/>}
     </svg>
+    {tooltip&&regiao&&<div role="status" style={{position:"absolute",left:`clamp(95px, ${tooltip.x}px, calc(100% - 95px))`,top:tooltip.y,transform:"translate(-50%, calc(-100% - 12px))",zIndex:10,pointerEvents:"none",background:"#fff",border:"1px solid #e2d7ed",borderRadius:12,padding:"10px 14px",boxShadow:"0 6px 22px #17365a26",minWidth:130,textAlign:"center",color:"#17365a"}}><strong style={{display:"block",fontSize:13}}>{regiao[1]}</strong><span style={{display:"block",marginTop:4,fontSize:14,fontWeight:700,color:"#6D2DAD"}}>{dadoAtivo?formatar(dadoAtivo):"Sem dados"}</span></div>}
+    </div>
+    {semTerritorio.length>0&&<aside style={{flex:"0 1 210px",padding:16,border:"1px solid #e2d7ed",borderRadius:16,background:"#f9f7fc",color:"#17365a"}}><strong style={{fontSize:13}}>Território não preenchido</strong>{semTerritorio.map((d,i)=><div key={i} style={{marginTop:8}}><strong style={{fontSize:24,color:"#6D2DAD"}}>{formatar(d)}</strong>{semTerritorio.length>1&&<small style={{display:"block"}}>{[d.serie_subrecorte,d.metrica].filter(Boolean).join(" · ")}</small>}</div>)}<small style={{display:"block",marginTop:8}}>Registros sem identificação da região administrativa.</small></aside>}
+    </div>
     <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:14}}>
       <small>{fmtNumero(min)}</small><div style={{display:"flex",width:160,height:12,borderRadius:6,overflow:"hidden"}}>{paleta.map(c=><span key={c} style={{background:c,flex:1}}/>)}</div><small>{fmtNumero(max)}</small><span style={{width:12,height:12,background:"#e2e5e9",marginLeft:12}}/><small>Sem dados</small>
     </div>
-    <p role="status" style={{minHeight:24,marginTop:12}}>{regiao?<><strong>{regiao[1]}</strong> · {dadoAtivo?formatar(dadoAtivo):"Sem dados para este recorte"}</>:"Passe o cursor ou selecione uma região para consultar o valor."}</p>
+    <p style={{marginTop:12}}>Passe o cursor ou selecione uma região para consultar o valor.</p>
     <small>{unicos.size} de {regioes.length} regiões com valores únicos no recorte. Limites simplificados para visualização.</small>
     {porRa.size!==unicos.size&&<p>Algumas regiões possuem mais de um registro no mesmo recorte e não foram agregadas automaticamente.</p>}
-    {dados.some(d=>localizar(d)===null)&&<div style={{marginTop:12}}><strong>Registros sem localização no mapa</strong>{dados.filter(d=>localizar(d)===null).map((d,i)=><div key={i}>{d.categoria_recorte||d.territorio} · {formatar(d)}</div>)}</div>}
+    {outros.length>0&&<div style={{marginTop:12}}><strong>Outros registros sem localização no mapa</strong>{outros.map((d,i)=><div key={i}>{d.categoria_recorte||d.territorio} · {formatar(d)}</div>)}</div>}
     {!associados.length&&<p>Não foi possível relacionar os nomes ou códigos das regiões aos dados publicados.</p>}
   </div>;
 }
