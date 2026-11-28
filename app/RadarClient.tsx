@@ -1507,7 +1507,7 @@ function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formata
     <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:14}}>
       <small>{fmtNumero(min)}</small><div style={{display:"flex",width:160,height:12,borderRadius:6,overflow:"hidden"}}>{paleta.map(c=><span key={c} style={{background:c,flex:1}}/>)}</div><small>{fmtNumero(max)}</small><span style={{width:12,height:12,background:"#e2e5e9",marginLeft:12}}/><small>Sem dados</small>
     </div>
-    <p style={{marginTop:12}}>Passe o cursor ou selecione uma região para consultar o valor.</p>
+    <p style={{marginTop:12}}>Passe o cursor sobre uma região para consultar o valor.</p>
     <small>{unicos.size} de {regioes.length} regiões com valores únicos no recorte. Limites simplificados para visualização.</small>
     {porRa.size!==unicos.size&&<p>Algumas regiões possuem mais de um registro no mesmo recorte e não foram agregadas automaticamente.</p>}
     {outros.length>0&&<div style={{marginTop:12}}><strong>Outros registros sem localização no mapa</strong>{outros.map((d,i)=><div key={i}>{d.categoria_recorte||d.territorio} · {formatar(d)}</div>)}</div>}
