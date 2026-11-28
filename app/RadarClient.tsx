@@ -1280,44 +1280,60 @@ function HistoricoIndicador({dados,formatar}:{dados:DadoEixo01[];formatar:(d:Dad
       return {chave,nome,valores};
     }).filter(item=>item.valores.length>=2)
     .sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
-  const escolhida=series.find(s=>s.chave===chaveAtiva)??series[0];
-  if (!escolhida) return <p className="radar-history-empty">Não há dois períodos comparáveis para construir uma evolução histórica deste recorte.</p>;
-  const valores=escolhida.valores;
-  const numeros=valores.map(valorExibicao);
-  const {piso:minimo,teto:maximo,marcas,formatar:numeroEixo}=escalaLinhas(numeros,valores.every(ehPercentual));
-  const alcance=maximo-minimo;
-  const x=(i:number)=>78+(valores.length === 1 ? 0.5 : i / (valores.length - 1))*748;
-  const y=(valor:number)=>272-(valor-minimo)/alcance*220;
-  const pontos=numeros.map((valor,i)=>`${x(i)},${y(valor)}`).join(" ");
-  const intervaloRotulos=Math.max(1,Math.ceil(valores.length/8));
+  const escolhida=series.find(s=>s.chave===chaveAtiva);
+  if (!series.length) return <p className="radar-history-empty">Não há dois períodos comparáveis para construir uma evolução histórica deste recorte.</p>;
+  const visiveis=escolhida?[escolhida]:series;
+  // Séries com métricas ou unidades diferentes não compartilham o mesmo eixo.
+  const paineis=new Map<string,typeof series>();
+  for(const serie of visiveis){
+    const d=serie.valores[0];
+    const chave=JSON.stringify([d.metrica?.trim(),d.unidade_dado?.trim(),d.tipo_valor?.trim(),ehPercentual(d)]);
+    if(!paineis.has(chave)) paineis.set(chave,[]);
+    paineis.get(chave)!.push(serie);
+  }
+  const cores=coresPorCategoria(series.map(s=>s.nome));
+  const cor=(chave:string)=>cores[series.findIndex(s=>s.chave===chave)%cores.length];
   return <div className="radar-history-view">
     <div className="radar-history-filter">
       <label htmlFor="radar-history-series">Recorte da série histórica</label>
-      <select id="radar-history-series" value={escolhida.chave} onChange={e=>setChaveAtiva(e.target.value)}>
+      <select id="radar-history-series" value={escolhida?.chave??""} onChange={e=>setChaveAtiva(e.target.value)}>
+        <option value="">Todos os recortes</option>
         {series.map(serie=><option key={serie.chave} value={serie.chave}>{serie.nome}</option>)}
       </select>
     </div>
-    <p className="radar-history-note">Evolução de {valores.length} períodos disponíveis. Cada ponto representa um dado registrado para o mesmo recorte.</p>
-    <div className="radar-history-figure">
-      <svg viewBox="0 0 900 335" role="img" aria-label={`Evolução histórica: ${escolhida.nome}`} preserveAspectRatio="xMidYMid meet">
-        {marcas.map((valor,t)=>{
-          return <g key={t}><line x1="78" x2="826" y1={y(valor)} y2={y(valor)} stroke="#e8dfee" strokeWidth="1.5"/>
-            <text x="68" y={y(valor)+4} textAnchor="end" fontSize="12" fill="#52627b">{numeroEixo(valor)}</text></g>;
-        })}
-        {valores.length>1&&<polyline points={pontos} fill="none" stroke="#6D2DAD" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>}
-        {valores.map((d,i)=><g key={d.periodo}>
-          <circle cx={x(i)} cy={y(numeros[i])} r="7" fill="#6D2DAD" stroke="#fff" strokeWidth="3"/>
-          <title>{`${exibirPeriodo(d.periodo)}: ${formatar(d)}`}</title>
-          {(i%intervaloRotulos===0 || i===valores.length-1) && <text x={x(i)} y="307" textAnchor="middle" fontSize="12" fill="#293b60">{exibirPeriodo(d.periodo)}</text>}
-        </g>)}
-      </svg>
-    </div>
-    <div className="radar-history-values" aria-label="Valores da série histórica">
-      {valores.map((d,i)=><div key={d.periodo}>
-        <small>{exibirPeriodo(d.periodo)}</small><strong>{formatar(d)}</strong>
-        {i>0&&numeros[i-1]!==0&&<span>{((numeros[i]/numeros[i-1]-1)*100)>=0?"+":""}{((numeros[i]/numeros[i-1]-1)*100).toLocaleString("pt-BR",{maximumFractionDigits:1})}% em relação ao período anterior</span>}
-      </div>)}
-    </div>
+    <p className="radar-history-note">{escolhida?"Visualização individual do recorte selecionado.":"Comparação de todos os recortes com histórico disponível. Selecione um recorte para visualizar individualmente."}</p>
+    {Array.from(paineis.entries()).map(([chave,grupo])=>{
+      const dadosPainel=grupo.flatMap(s=>s.valores);
+      const periodos=Array.from(new Set(dadosPainel.map(d=>d.periodo.trim()))).sort((a,b)=>ordenarPeriodo(a)-ordenarPeriodo(b)||a.localeCompare(b,"pt-BR",{numeric:true}));
+      const {piso,teto,marcas,formatar:numeroEixo}=escalaLinhas(dadosPainel.map(valorExibicao),dadosPainel.every(ehPercentual));
+      const x=(i:number)=>78+(periodos.length===1?.5:i/(periodos.length-1))*748;
+      const y=(v:number)=>272-(v-piso)/(teto-piso)*220;
+      const intervalo=Math.max(1,Math.ceil(periodos.length/8));
+      const unidade=[dadosPainel[0].metrica,dadosPainel[0].unidade_dado].filter(Boolean).join(" · ");
+      return <div className="radar-history-figure" key={chave}>
+        {paineis.size>1&&<strong>{unidade||"Valores"}</strong>}
+        <div className="radar-view-legend" style={{display:"flex",flexWrap:"wrap",gap:12}}>
+          {grupo.map(s=><button type="button" key={s.chave} onClick={()=>setChaveAtiva(escolhida?"":s.chave)} style={{display:"inline-flex",alignItems:"center",gap:6,border:0,background:"transparent",color:"inherit",cursor:"pointer",font:"inherit"}} title={escolhida?"Mostrar todos os recortes":"Ver recorte individual"}><i aria-hidden="true" style={{width:10,height:10,borderRadius:"50%",background:cor(s.chave)}}/>{s.nome}</button>)}
+        </div>
+        <svg viewBox="0 0 900 335" role="img" aria-label={escolhida?"Evolução histórica: "+escolhida.nome:"Evolução histórica dos recortes"} preserveAspectRatio="xMidYMid meet">
+          {marcas.map((v,i)=><g key={i}><line x1="78" x2="826" y1={y(v)} y2={y(v)} stroke="#e8dfee" strokeWidth="1.5"/><text x="68" y={y(v)+4} textAnchor="end" fontSize="12" fill="#52627b">{numeroEixo(v)}</text></g>)}
+          {periodos.map((p,i)=>(i%intervalo===0||i===periodos.length-1)&&<text key={p} x={x(i)} y="307" textAnchor="middle" fontSize="12" fill="#293b60">{exibirPeriodo(p)}</text>)}
+          {grupo.map(s=>{
+            const porPeriodo=new Map(s.valores.map(d=>[d.periodo.trim(),d]));
+            const trechos:string[][]=[];let atual:string[]=[];
+            periodos.forEach((p,i)=>{const d=porPeriodo.get(p);if(d)atual.push(x(i)+","+y(valorExibicao(d)));else if(atual.length){trechos.push(atual);atual=[];}});
+            if(atual.length)trechos.push(atual);
+            return <g key={s.chave}>
+              {trechos.filter(t=>t.length>1).map((t,i)=><polyline key={i} points={t.join(" ")} fill="none" stroke={cor(s.chave)} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}
+              {s.valores.map(d=><circle key={d.periodo} cx={x(periodos.indexOf(d.periodo.trim()))} cy={y(valorExibicao(d))} r="5" fill={cor(s.chave)} stroke="#fff" strokeWidth="1.5" tabIndex={0} aria-label={s.nome+", "+exibirPeriodo(d.periodo)+": "+formatar(d)}><title>{s.nome+" · "+exibirPeriodo(d.periodo)+": "+formatar(d)}</title></circle>)}
+            </g>;
+          })}
+        </svg>
+      </div>;
+    })}
+    {escolhida&&<div className="radar-history-values" aria-label="Valores da série histórica">
+      {escolhida.valores.map((d,i)=>{const anterior=i>0?valorExibicao(escolhida.valores[i-1]):0;const variacao=anterior!==0?(valorExibicao(d)/anterior-1)*100:null;return <div key={d.periodo}><small>{exibirPeriodo(d.periodo)}</small><strong>{formatar(d)}</strong>{variacao!==null&&<span>{variacao>=0?"+":""}{variacao.toLocaleString("pt-BR",{maximumFractionDigits:2})}% em relação ao período anterior</span>}</div>;})}
+    </div>}
   </div>;
 }
 
@@ -1415,10 +1431,15 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
       <button type="button" className={visao==="atual"?"active":""} aria-pressed={visao==="atual"} onClick={()=>setVisao("atual")}>Visualização principal</button>
       <button type="button" className={visao==="historico"?"active":""} aria-pressed={visao==="historico"} onClick={()=>setVisao("historico")}>Evolução histórica</button>
     </div>}
-    {permite && !mostrarHistorico && alvoPeriodo && createPortal(<select id="radar-periodo-principal" aria-label="Período de referência" title="Período de referência" style={{width:"auto",maxWidth:"100%",height:34,border:"1px solid #ded2eb",borderRadius:18,padding:"0 12px",background:"#f2edf7",color:"#17365a",font:"inherit",fontSize:12,fontWeight:600,cursor:"pointer"}} value={selecionado} onChange={e=>setEscolha(e.target.value)}>
-        {temporal&&<option value="__todos__">Todos os períodos</option>}
-        {periodos.map(p=><option key={p} value={p}>{exibirPeriodo(p)}</option>)}
-      </select>,alvoPeriodo)}
+    {aba==="grafico" && !mostrarHistorico && alvoPeriodo && periodos.length>0 && createPortal(
+      periodos.length===1 ? <span style={{display:"inline-flex",alignItems:"center",background:"#f2edf7",color:"#17365a",borderRadius:18,padding:"8px 14px",fontSize:12,fontWeight:600}}>{exibirPeriodo(periodos[0])}</span> :
+      permite ? <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+        <label htmlFor="radar-periodo-principal" style={{fontSize:12,fontWeight:600,color:"#17365a"}}>{periodos.every(p=>/^\d{4}$/.test(p))?"Selecione o ano":"Selecione o período"}</label>
+        <select id="radar-periodo-principal" style={{width:"auto",maxWidth:"100%",height:34,border:"1px solid #ded2eb",borderRadius:18,padding:"0 12px",background:"#f2edf7",color:"#17365a",font:"inherit",fontSize:12,fontWeight:600,cursor:"pointer"}} value={selecionado} onChange={e=>setEscolha(e.target.value)}>
+          {temporal&&<option value="__todos__">Todos os períodos</option>}
+          {periodos.map(p=><option key={p} value={p}>{exibirPeriodo(p)}</option>)}
+        </select>
+      </div>:null,alvoPeriodo)}
     {mostrarHistorico ? <HistoricoIndicador dados={historico} formatar={formatarDadoIndicador} /> : <VisualizacaoEixo1 indicador={indicador} dados={recorte} aba={aba} />}
   </>;
 }
@@ -2124,8 +2145,8 @@ export default function RadarClient({
                         }
                         return territorios.map(t => <span key={t}>{t}</span>);
                       })()}
-                      <div id="radar-periodo-tags" style={{display:"flex",alignItems:"center"}} />
                     </div>
+                    <div id="radar-periodo-tags" style={{display:"flex",alignItems:"center",marginTop:8}} />
                     {selecionado.tipo_visualizacao?.trim().toLowerCase() !== "tabela" && <div className="radar-indicator-tabs" role="tablist" aria-label="Visualização dos dados">
                       <button type="button" role="tab" id="indicador-aba-grafico" aria-controls="indicador-conteudo" aria-selected={abaVisualizacao === "grafico"}
                         className={abaVisualizacao === "grafico" ? "active" : ""} onClick={() => setAbaVisualizacao("grafico")}>Gráfico</button>
