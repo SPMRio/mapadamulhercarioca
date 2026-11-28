@@ -1529,30 +1529,46 @@ function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formata
 
 // Para contagens populacionais, um total publicado tem precedência sobre parcelas por idade.
 function prepararLinhasPopulacao(dados:DadoEixo01[],titulo:string) {
-  const populacao=/popula[cç][aã]o/i.test(titulo) && /(?:idade|anos|et[aá]ri)/i.test(titulo);
-  const idade=(d:DadoEixo01)=>inicioFaixaEtaria(d.categoria_recorte);
-  if(!populacao || !dados.some(d=>idade(d)!==null))return null;
-  const grupos=new Map<string,DadoEixo01[]>();
+  if(!/popula[cç][aã]o/i.test(titulo)||!/(?:idade|anos|et[aá]ri)/i.test(titulo))return null;
+  const intervalo=titulo.match(/(\d{1,3})\s*(?:a|até|[-–])\s*(\d{1,3})\s*anos?/i);
+  const normalizar=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  const genero=(v:string)=>/^(meninas?|mulheres?|feminino)$/.test(normalizar(v))?"Meninas":/^(meninos?|homens?|masculino)$/.test(normalizar(v))?"Meninos":"";
+  const faixa=(v:string):[number,number]|null=>{
+    const n=normalizar(v);
+    const simples=n.match(/^(\d{1,3})(?:\s*anos?)?$/);
+    if(simples)return [Number(simples[1]),Number(simples[1])];
+    if(/^(?:menor(?:es)? de|menos de|abaixo de)\s*1\s*ano$/.test(n))return [0,0];
+    const f=n.match(/^(\d{1,3})\s*(?:a|ate|[-–—−])\s*(\d{1,3})(?:\s*anos?)?$/);
+    return f?[Number(f[1]),Number(f[2])]:null;
+  };
+  const grupos=new Map<string,{totais:DadoEixo01[];idades:{d:DadoEixo01;f:[number,number]}[]}>();
   for(const d of dados){
-    if(ehPercentual(d)||/taxa|m[eé]dia|propor[cç][aã]o/i.test(d.metrica??""))return null;
-    const k=JSON.stringify([d.periodo,d.territorio,d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
-    if(!grupos.has(k))grupos.set(k,[]);
-    grupos.get(k)!.push(d);
+    if(ehPercentual(d)||/taxa|m[eé]dia|propor[cç][aã]o/i.test(d.metrica??""))continue;
+    const c=d.categoria_recorte.trim(),t=d.serie_subrecorte.trim();
+    const sexo=genero(t)||genero(c);
+    if(!sexo)continue;
+    const outra=genero(t)?c:t;
+    const f=faixa(outra);
+    const total=!outra||/^(?:total(?: geral)?|todas? as idades)$/.test(normalizar(outra))||(f&&intervalo&&f[0]===Number(intervalo[1])&&f[1]===Number(intervalo[2])&&f[0]!==f[1]);
+    if(!total&&!f)continue;
+    const registro={...d,serie_subrecorte:sexo,categoria_recorte:total?"Total":f![0]===f![1]?f![0]+" anos":f![0]+"–"+f![1]+" anos"};
+    const k=JSON.stringify([d.periodo.trim(),d.territorio.trim(),sexo,d.metrica?.trim()??"",d.unidade_dado?.trim()??"",d.tipo_valor?.trim()??""]);
+    if(!grupos.has(k))grupos.set(k,{totais:[],idades:[]});
+    const g=grupos.get(k)!;
+    if(total)g.totais.push(registro);else if(f)g.idades.push({d:registro,f});
   }
-  const totais:DadoEixo01[]=[];
-  for(const ds of grupos.values()){
-    const total=ds.filter(d=>!d.categoria_recorte.trim()||/^total(?: geral)?$/i.test(d.categoria_recorte.trim()));
-    if(total.length===1){totais.push(total[0]);continue;}
-    // Só soma idades simples, únicas e completas para o intervalo declarado no título.
-    const intervalo=titulo.match(/(\d{1,3})\s*a\s*(\d{1,3})\s*anos?/i);
-    const parcelas=ds.filter(d=>/^\s*\d{1,3}\s*anos?\s*$/i.test(d.categoria_recorte));
-    if(!intervalo||total.length>1)continue;
-    const idades=parcelas.map(idade);
+  const totais:DadoEixo01[]=[],idades:DadoEixo01[]=[];
+  for(const g of grupos.values()){
+    idades.push(...g.idades.map(x=>x.d));
+    const publicados=Array.from(new Set(g.totais.map(d=>Number(d.valor))));
+    if(publicados.length===1){totais.push(g.totais[0]);continue;}
+    if(publicados.length||!intervalo||!g.idades.length)continue;
     const primeiro=Number(intervalo[1]),ultimo=Number(intervalo[2]);
-    if(parcelas.length!==ultimo-primeiro+1||new Set(idades).size!==parcelas.length||!Array.from({length:ultimo-primeiro+1},(_,i)=>primeiro+i).every(i=>idades.includes(i)))continue;
-    totais.push({...parcelas[0],categoria_recorte:"Total",valor:parcelas.reduce((n,d)=>n+Number(d.valor),0) as DadoEixo01["valor"]});
+    const cobertura=new Set<number>();let valido=true;
+    for(const {f} of g.idades){if(f[0]<primeiro||f[1]>ultimo||f[1]<f[0]){valido=false;break;}for(let i=f[0];i<=f[1];i++){if(cobertura.has(i))valido=false;cobertura.add(i);}}
+    if(valido&&cobertura.size===ultimo-primeiro+1)totais.push({...g.idades[0].d,categoria_recorte:"Total",valor:g.idades.reduce((n,x)=>n+Number(x.d.valor),0)});
   }
-  return {totais,idades:dados.filter(d=>idade(d)!==null)};
+  return grupos.size?{totais,idades}:null;
 }
 function GraficoLinhasPorIdade({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}){
   const categorias=Array.from(new Set(dados.map(d=>d.categoria_recorte))).sort((a,b)=>(inicioFaixaEtaria(a)??Infinity)-(inicioFaixaEtaria(b)??Infinity));
@@ -1750,7 +1766,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const linhasOriginais = validos.filter(d => d.tipo_valor !== "texto");
   const dadosPopulacao=tipo==="linhas"?prepararLinhasPopulacao(linhasOriginais,indicador.titulo):null;
   const linhas=aba==="grafico"&&dadosPopulacao?dadosPopulacao.totais:linhasOriginais;
-  const periodos = Array.from(new Set(linhas.map(d => exibirPeriodo(d.periodo)))).sort((a,b) => ordenarPeriodo(a)-ordenarPeriodo(b) || a.localeCompare(b,"pt-BR",{numeric:true}));
+  const periodos = Array.from(new Set(linhasOriginais.map(d => exibirPeriodo(d.periodo)))).sort((a,b) => ordenarPeriodo(a)-ordenarPeriodo(b) || a.localeCompare(b,"pt-BR",{numeric:true}));
   const nomeSerie = (d: DadoEixo01) => d.serie_subrecorte || d.categoria_recorte || (d.territorio && periodos.length > 1 ? d.territorio : "") || "Total";
   const seriesLinha = Array.from(new Set(linhas.map(nomeSerie))).filter(Boolean);
   if (seriesLinha.length > 0 && seriesLinha.every(nome=>inicioFaixaEtaria(nome)!==null)) seriesLinha.sort((a,b)=>{
@@ -1758,8 +1774,8 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     const idadeB=inicioFaixaEtaria(b) ?? Infinity;
     return idadeA===idadeB ? 0 : idadeA-idadeB;
   });
-  const graficoTemporal = tipo === "linhas" && periodos.length > 1;
-  const graficoIdades=aba==="grafico"&&tipo==="linhas"&&new Set(linhasOriginais.map(d=>d.periodo)).size===1&&(dadosPopulacao?.idades??linhasOriginais).filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null).length>1;
+  const graficoTemporal = tipo === "linhas" && new Set(linhasOriginais.map(d=>d.periodo)).size > 1;
+  const graficoIdades=aba==="grafico"&&tipo==="linhas"&&new Set(linhasOriginais.map(d=>d.periodo)).size===1&&(!!dadosPopulacao||(linhasOriginais.filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null).length>1));
   const metricasUF = Array.from(new Set(validos.map(d => d.metrica).filter((m): m is string => Boolean(m))));
   const [metricaUF, setMetricaUF] = [metrica, setMetrica];
   const metricaUFAtual = metricasUF.includes(metricaUF) ? metricaUF : (metricasUF.find(m => /quantidade|casos/i.test(m)) || metricasUF[0]);
@@ -1851,7 +1867,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
         {metricasUF.map(m => <button type="button" key={m} className={metricaUFAtual === m ? "active" : ""} onClick={() => setMetricaUF(m)}>{m}</button>)}
         <button type="button" onClick={() => setOrdem(v => v === "maior" ? "menor" : "maior")}>Ordenar: {ordem === "maior" ? "maiores" : "menores"}</button>
       </div>}
-      {serieX && aba === "grafico" && <div className="radar-view-legend">
+      {serieX && aba === "grafico" && !graficoIdades && <div className="radar-view-legend">
         {seriesLinha.map((serie, i) => {
           const cor = coresLinhas[i];
           return <span key={serie} style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
@@ -1893,7 +1909,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
       </div>}
       </div>}
 
-      {graficoIdades && <GraficoLinhasPorIdade dados={(dadosPopulacao?.idades??linhasOriginais).filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)} formatar={fmt} />}
+      {graficoIdades && <>{dadosPopulacao&&<div className="radar-history-values">{dadosPopulacao.totais.map((d,i)=><div key={i}><small>{d.serie_subrecorte} · Total</small><strong>{fmt(d)}</strong></div>)}</div>}{(dadosPopulacao?.idades??linhasOriginais).some(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)?<GraficoLinhasPorIdade dados={(dadosPopulacao?.idades??linhasOriginais).filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)} formatar={fmt}/>:<p className="radar-history-note">Não há detalhamento por idade publicado neste ano.</p>}</>}
       {aba === "grafico" && !graficoTemporal && !graficoIdades && <>
         {tipo === "linhas" && <p style={{marginBottom:12}}>Comparação dos valores disponíveis.</p>}
         {/* A métrica só é filtrada para a comparação por UF. */}
