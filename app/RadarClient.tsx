@@ -1726,16 +1726,17 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
         };
         return (inicioFaixaEtaria(a) ?? idadeInicial(a)) - (inicioFaixaEtaria(b) ?? idadeInicial(b)) || a.localeCompare(b, "pt-BR", { numeric: true });
       });
-    const maxPir = Math.max(1, ...validos.map(d => Math.abs(valorExibicao(d))));
-    const fmtPir = (n: number) => Math.abs(n).toLocaleString("pt-BR", {maximumFractionDigits:0});
+    const percentualPir = validos.every(ehPercentual);
+    const maxPir = Math.max(0, ...validos.map(d => Math.abs(valorExibicao(d)))) || 1;
+    const fmtPir = (n: number) => Math.abs(n).toLocaleString("pt-BR", {maximumFractionDigits:percentualPir?2:0})+(percentualPir?"%":"");
     return (
       <div style={{padding:"16px 4px"}}>
         <div style={{display:"grid",gridTemplateColumns:"1fr 125px 1fr",gap:12,marginBottom:14,textAlign:"center",fontWeight:700}}>
           <span>Homens</span><span>Faixa etária</span><span>Mulheres</span>
         </div>
         {faixas.map(faixa => {
-          const homens = Math.abs(Number(validos.find(d => d.categoria_recorte === faixa && /homens/i.test(d.serie_subrecorte))?.valor ?? 0));
-          const mulheres = Math.abs(Number(validos.find(d => d.categoria_recorte === faixa && /mulheres/i.test(d.serie_subrecorte))?.valor ?? 0));
+          const homens = Math.abs(valorExibicao(validos.find(d => d.categoria_recorte === faixa && /homens/i.test(d.serie_subrecorte)) ?? {valor:0} as DadoEixo01));
+          const mulheres = Math.abs(valorExibicao(validos.find(d => d.categoria_recorte === faixa && /mulheres/i.test(d.serie_subrecorte)) ?? {valor:0} as DadoEixo01));
           return <div key={faixa} style={{display:"grid",gridTemplateColumns:"1fr 125px 1fr",alignItems:"center",gap:12,marginBottom:8}}>
             <div style={{display:"flex",justifyContent:"flex-end",alignItems:"center",gap:8}}>
               <small>{fmtPir(homens)}</small>
