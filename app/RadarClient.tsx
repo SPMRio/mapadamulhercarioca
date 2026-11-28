@@ -833,7 +833,7 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
         const idadeInicial=(nome:string):number|null=>{
           const texto=nome.toLowerCase().trim();
           if (!/(?:anos?|idades?|faixa etária)/i.test(texto)) return null;
-          const menores=texto.match(/(?:menos de|abaixo de|até)\s*(\d{1,3})\s*anos?/);
+          const menores=texto.match(/(?:menor(?:es)? de|menos de|abaixo de|até)\s*(\d{1,3})\s*anos?/);
           if (menores) return 0;
           const intervalo=texto.match(/(\d{1,3})\s*(?:a|até|[-–])\s*\d{1,3}\s*anos?/);
           if (intervalo) return Number(intervalo[1]);
@@ -945,7 +945,7 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
 function inicioFaixaEtaria(rotulo: string): number | null {
   const texto = rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   if (!/\b(an(?:o|os)|idade|idades)\b/.test(texto)) return null;
-  if (/\b(menos de|abaixo de|ate)\s*\d+/.test(texto)) return 0;
+  if (/\b(menor(?:es)? de|menos de|abaixo de|ate)\s*\d+/.test(texto)) return 0;
   const entre = texto.match(/(?:entre\s+)?(\d{1,3})\s*(?:a|ate|[-–])\s*\d{1,3}\s*anos?/);
   if (entre) return Number(entre[1]);
   const acima = texto.match(/(?:acima de|mais de)\s*(\d{1,3})/);
@@ -978,7 +978,14 @@ function GraficoHorizontalAgrupado({dados,titulo,formatar}:{dados:DadoEixo01[];t
     grupos.get(chave)!.dados.push(d);
   }
   const maiorGrupo=(g:{dados:DadoEixo01[]})=>Math.max(...g.dados.map(d=>Math.abs(valorExibicao(d))));
-  const linhas=[...grupos.values()].sort((a,b)=>maiorGrupo(b)-maiorGrupo(a)||a.nome.localeCompare(b.nome,"pt-BR"));
+  const linhas=[...grupos.values()].sort((a,b)=>{
+    if (dados.every(d=>d.id_indicador==="6.8.1")) {
+      const idadeA=inicioFaixaEtaria(a.dados[0].categoria_recorte) ?? Infinity;
+      const idadeB=inicioFaixaEtaria(b.dados[0].categoria_recorte) ?? Infinity;
+      if (idadeA !== idadeB) return idadeA-idadeB;
+    }
+    return maiorGrupo(b)-maiorGrupo(a)||a.nome.localeCompare(b.nome,"pt-BR");
+  });
   const maior=Math.max(0,...dados.map(d=>Math.abs(valorExibicao(d))));
   const bruto=Math.max(0.000001,maior/4);
   const potencia=10**Math.floor(Math.log10(bruto));
@@ -1515,7 +1522,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
           const numero = faixa.match(/\d+/);
           return numero ? Number(numero[0]) : Number.POSITIVE_INFINITY;
         };
-        return idadeInicial(a) - idadeInicial(b) || a.localeCompare(b, "pt-BR", { numeric: true });
+        return (inicioFaixaEtaria(a) ?? idadeInicial(a)) - (inicioFaixaEtaria(b) ?? idadeInicial(b)) || a.localeCompare(b, "pt-BR", { numeric: true });
       });
     const maxPir = Math.max(1, ...validos.map(d => Math.abs(valorExibicao(d))));
     const fmtPir = (n: number) => Math.abs(n).toLocaleString("pt-BR", {maximumFractionDigits:0});
@@ -1560,6 +1567,11 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const periodos = Array.from(new Set(linhas.map(d => exibirPeriodo(d.periodo)))).sort((a,b) => ordenarPeriodo(a)-ordenarPeriodo(b) || a.localeCompare(b,"pt-BR",{numeric:true}));
   const nomeSerie = (d: DadoEixo01) => d.serie_subrecorte || d.categoria_recorte || (d.territorio && periodos.length > 1 ? d.territorio : "") || "Total";
   const seriesLinha = Array.from(new Set(linhas.map(nomeSerie))).filter(Boolean);
+  if (indicador.indicador_id === "6.8.1") seriesLinha.sort((a,b)=>{
+    const idadeA=inicioFaixaEtaria(a) ?? Infinity;
+    const idadeB=inicioFaixaEtaria(b) ?? Infinity;
+    return idadeA===idadeB ? 0 : idadeA-idadeB;
+  });
   const graficoTemporal = tipo === "linhas" && periodos.length > 1;
   const metricasUF = Array.from(new Set(validos.map(d => d.metrica).filter((m): m is string => Boolean(m))));
   const [metricaUF, setMetricaUF] = [metrica, setMetrica];
