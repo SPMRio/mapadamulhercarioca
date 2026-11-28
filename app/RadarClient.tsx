@@ -1423,7 +1423,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
   const mostrarHistorico=temHistorico && visao==="historico";
   const periodos=Array.from(new Set(registros.filter(d=>String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean)))
     .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
-  const temporal=["linhas","comparativo"].includes(tipo);
+  const temporal=!possuiTerritoriosRA(registros) && tipo!=="mapa_ra" && ["linhas","comparativo"].includes(tipo);
   const permite=aba==="grafico" && !["tabela","texto"].includes(tipo) && periodos.length>1;
   const selecionado=(periodos.includes(escolha)||(temporal&&escolha==="__todos__"))?escolha:temporal?"__todos__":periodos[0];
   const recorte=permite && selecionado!=="__todos__" ? registros.filter(d=>d.periodo.trim()===selecionado):registros;
@@ -1445,25 +1445,25 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
   </>;
 }
 
+function identificarRA(territorio:string):number|null {
+  const normalizar=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const n=normalizar(territorio??"");
+  const nome=n.replace(/^(?:(?:ra|regiao administrativa)\s+)?(?:[ivxlcdm]+|\d+)\s+(?:ra\s+)?/,"").replace(/^(?:ra|regiao administrativa)\s+(?:de\s+)?/,"");
+  const achou=regioes.find(([,rotulo])=>normalizar(rotulo)===nome || normalizar(rotulo)===n);
+  return achou?.[0]??null;
+}
+function possuiTerritoriosRA(dados:DadoEixo01[]):boolean {
+  const territorios=Array.from(new Set(dados.map(d=>d.territorio?.trim()).filter(Boolean)));
+  const ras=territorios.filter(t=>identificarRA(t)!==null);
+  return ras.length>0 && territorios.every(t=>identificarRA(t)!==null || /^(?:municipio (?:do|de) )?rio de janeiro$|^total(?: geral)?$/i.test(t));
+}
 function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}) {
   const [ativa,setAtiva]=useState<number|null>(null);
   const [recorte,setRecorte]=useState("");
-  const normalizar=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-  const localizar=(d:DadoEixo01)=>{
-    for(const texto of [d.categoria_recorte,d.territorio,d.serie_subrecorte]){
-      const n=normalizar(texto??"");
-      const codigo=n.match(/^(?:ra\s+)?0*(\d+)$/);
-      const achou=regioes.find(([id,nome])=>{
-        const nomeNormal=normalizar(nome);
-        return n===nomeNormal || n.replace(/^(?:(?:ra|regiao administrativa)\s+)?(?:[ivxlcdm]+|\d+)\s+/,"")===nomeNormal || n.replace(/^(?:ra|regiao administrativa)\s+(?:de\s+)?/,"")===nomeNormal || (codigo&&Number(codigo[1])===id);
-      });
-      if(achou)return achou[0];
-    }
-    return null;
-  };
+  const localizar=(d:DadoEixo01)=>identificarRA(d.territorio);
   const associados=dados.map(d=>({d,id:localizar(d)})).filter(x=>x.id!==null);
-  const chave=(d:DadoEixo01)=>JSON.stringify([localizar({...d,categoria_recorte:"",territorio:""})!==null?"":d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
-  const opcoes=Array.from(new Map(associados.map(({d})=>[chave(d),[d.serie_subrecorte,d.metrica,d.unidade_dado].filter(Boolean).join(" · ")||"Total"])).entries());
+  const chave=(d:DadoEixo01)=>JSON.stringify([d.categoria_recorte,d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
+  const opcoes=Array.from(new Map(associados.map(({d})=>[chave(d),[d.categoria_recorte,d.serie_subrecorte,d.metrica,d.unidade_dado].filter(Boolean).join(" · ")||"Total"])).entries());
   const atual=opcoes.some(([k])=>k===recorte)?recorte:opcoes[0]?.[0];
   const porRa=new Map<number,DadoEixo01[]>();
   for(const {d,id} of associados){if(id===null||chave(d)!==atual)continue;if(!porRa.has(id))porRa.set(id,[]);porRa.get(id)!.push(d);}
@@ -1504,7 +1504,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     : ["1.2.2", "1.2.5"].includes(indicador.indicador_id) ? "barras"
     : tipoCadastrado;
   const fmt = formatarDadoIndicador;
-  if (aba==="grafico" && (tipo==="mapa_ra" || /gesta[çc][ãa]o entre adolescentes,? por regi[ãa]o administrativa/i.test(indicador.titulo))) return <MapaRegioesAdministrativas dados={validos} formatar={fmt} />;
+  if (aba==="grafico" && (tipo==="mapa_ra" || possuiTerritoriosRA(validos))) return <MapaRegioesAdministrativas dados={validos} formatar={fmt} />;
   if (tipo === "tabela") return <TabelaIndicador dados={registros} formatar={fmt} />;
   if (tipo === "texto" && aba === "grafico") return (
     <div className="radar-world-grid">
