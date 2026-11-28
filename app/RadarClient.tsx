@@ -1570,20 +1570,22 @@ function prepararLinhasPopulacao(dados:DadoEixo01[],titulo:string) {
   }
   return grupos.size?{totais,idades}:null;
 }
-function GraficoLinhasPorIdade({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}){
+function GraficoColunasPorIdade({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}){
   const categorias=Array.from(new Set(dados.map(d=>d.categoria_recorte))).sort((a,b)=>(inicioFaixaEtaria(a)??Infinity)-(inicioFaixaEtaria(b)??Infinity));
   const series=Array.from(new Set(dados.map(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado]))));
   const nomes=series.map(k=>{const d=dados.find(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado])===k)!;return d.serie_subrecorte||d.territorio||"Total";});
   const cores=coresPorCategoria(nomes);
-  const {piso,teto,marcas,formatar:fmt}=escalaLinhas(dados.map(valorExibicao),dados.every(ehPercentual));
-  const x=(i:number)=>82+(categorias.length>1?i/(categorias.length-1):.5)*740;
+  const {piso,teto,marcas,formatar:fmt}=escalaLinhas([0,...dados.map(valorExibicao)],dados.every(ehPercentual));
+  const larguraGrupo=740/Math.max(1,categorias.length);
+  const largura=Math.min(34,larguraGrupo*.78/Math.max(1,series.length));
+  const x=(i:number)=>82+(i+.5)*larguraGrupo;
   const y=(v:number)=>320-(v-piso)/(teto-piso)*270;
   return <div style={{padding:20}}>
     <div className="radar-view-legend">{nomes.map((n,i)=><span key={series[i]}><i style={{background:cores[i]}}/>{n}</span>)}</div>
     <svg viewBox="0 0 900 375" style={{width:"100%",display:"block"}} role="img" aria-label="Distribuição por idade">
       {marcas.map(v=><g key={v}><line x1="82" x2="822" y1={y(v)} y2={y(v)} stroke="#e8e0ec"/><text x="72" y={y(v)+4} textAnchor="end" fontSize="12" fill="#53657c">{fmt(v)}</text></g>)}
       {categorias.map((c,i)=><text key={c} x={x(i)} y="350" textAnchor="middle" fontSize="12" fill="#53657c">{c}</text>)}
-      {series.map((k,i)=>{const ds=dados.filter(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado])===k);const pontos=categorias.map((c,j)=>{const matches=ds.filter(d=>d.categoria_recorte===c);return matches.length===1?{d:matches[0],x:x(j),y:y(valorExibicao(matches[0]))}:null;});return <g key={k}>{pontos.map((p,j)=>p&&j>0&&pontos[j-1]?<line key={"l"+j} x1={pontos[j-1]!.x} y1={pontos[j-1]!.y} x2={p.x} y2={p.y} stroke={cores[i]} strokeWidth="2.5" strokeLinecap="round"/>:null)}{pontos.map((p,j)=>p&&<circle key={j} cx={p.x} cy={p.y} r="4" fill={cores[i]} stroke="white" strokeWidth="1" tabIndex={0} aria-label={nomes[i]+": "+formatar(p.d)}><title>{nomes[i]+" · "+p.d.categoria_recorte+": "+formatar(p.d)}</title></circle>)}</g>;})}
+      {series.map((k,i)=>{const ds=dados.filter(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado])===k);return <g key={k}>{categorias.map((c,j)=>{const matches=ds.filter(d=>d.categoria_recorte===c);if(matches.length!==1)return null;const d=matches[0];const v=valorExibicao(d);return <rect key={c} x={x(j)+(i-series.length/2)*largura+1} y={Math.min(y(v),y(0))} width={Math.max(1,largura-2)} height={Math.abs(y(v)-y(0))} rx="3" fill={cores[i]} tabIndex={0} aria-label={nomes[i]+": "+formatar(d)}><title>{nomes[i]+" · "+c+": "+formatar(d)}</title></rect>;})}</g>;})}
     </svg>
   </div>;
 }
@@ -1909,7 +1911,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
       </div>}
       </div>}
 
-      {graficoIdades && <>{dadosPopulacao&&<div className="radar-history-values">{dadosPopulacao.totais.map((d,i)=><div key={i}><small>{d.serie_subrecorte} · Total</small><strong>{fmt(d)}</strong></div>)}</div>}{(dadosPopulacao?.idades??linhasOriginais).some(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)?<GraficoLinhasPorIdade dados={(dadosPopulacao?.idades??linhasOriginais).filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)} formatar={fmt}/>:<p className="radar-history-note">Não há detalhamento por idade publicado neste ano.</p>}</>}
+      {graficoIdades && <>{dadosPopulacao&&<div className="radar-history-values">{dadosPopulacao.totais.map((d,i)=><div key={i}><small>{d.serie_subrecorte} · Total</small><strong>{fmt(d)}</strong></div>)}</div>}{(dadosPopulacao?.idades??linhasOriginais).some(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)?<GraficoColunasPorIdade dados={(dadosPopulacao?.idades??linhasOriginais).filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)} formatar={fmt}/>:<p className="radar-history-note">Não há detalhamento por idade publicado neste ano.</p>}</>}
       {aba === "grafico" && !graficoTemporal && !graficoIdades && <>
         {tipo === "linhas" && <p style={{marginBottom:12}}>Comparação dos valores disponíveis.</p>}
         {/* A métrica só é filtrada para a comparação por UF. */}
