@@ -1432,7 +1432,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
     gruposHistoricos.get(chave)!.add(d.periodo.trim());
   }
   const ehMapa=["mapa","mapa_ra"].includes(tipo)||possuiTerritoriosRA(registros);
-  const temHistorico=aba==="grafico" && !ehMapa && Array.from(gruposHistoricos.values()).some(p=>p.size>=2);
+  const temHistorico=aba==="grafico" && !ehMapa && !populacaoHistorica && Array.from(gruposHistoricos.values()).some(p=>p.size>=2);
   const mostrarHistorico=temHistorico && visao==="historico";
   const periodos=Array.from(new Set(registros.filter(d=>String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean)))
     .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
