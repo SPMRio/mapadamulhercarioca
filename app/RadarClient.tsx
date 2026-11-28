@@ -1422,7 +1422,9 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
   const [visao,setVisao]=useState<"atual"|"historico">("atual");
   const registros=dados.filter(d=>d.id_indicador===indicador.indicador_id);
   const tipo=(indicador.tipo_visualizacao??"").trim().toLowerCase();
-  const historico=registros.filter(d=>d.tipo_valor!=="texto" && String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)) && d.periodo.trim());
+  const historicoOriginal=registros.filter(d=>d.tipo_valor!=="texto" && String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)) && d.periodo.trim());
+  const populacaoHistorica=tipo==="linhas"?prepararLinhasPopulacao(historicoOriginal,indicador.titulo):null;
+  const historico=populacaoHistorica?[...populacaoHistorica.totais,...populacaoHistorica.idades]:historicoOriginal;
   const gruposHistoricos=new Map<string,Set<string>>();
   for(const d of historico){
     const chave=chaveSerieHistorica(d);
@@ -1522,6 +1524,51 @@ function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formata
     {porRa.size!==unicos.size&&<p>Algumas regiões possuem mais de um registro no mesmo recorte e não foram agregadas automaticamente.</p>}
     {outros.length>0&&<div style={{marginTop:12}}><strong>Outros registros sem localização no mapa</strong>{outros.map((d,i)=><div key={i}>{d.categoria_recorte||d.territorio} · {formatar(d)}</div>)}</div>}
     {!associados.length&&<p>Não foi possível relacionar os nomes ou códigos das regiões aos dados publicados.</p>}
+  </div>;
+}
+
+// Para contagens populacionais, um total publicado tem precedência sobre parcelas por idade.
+function prepararLinhasPopulacao(dados:DadoEixo01[],titulo:string) {
+  const populacao=/popula[cç][aã]o/i.test(titulo) && /(?:idade|anos|et[aá]ri)/i.test(titulo);
+  const idade=(d:DadoEixo01)=>inicioFaixaEtaria(d.categoria_recorte);
+  if(!populacao || !dados.some(d=>idade(d)!==null))return null;
+  const grupos=new Map<string,DadoEixo01[]>();
+  for(const d of dados){
+    if(ehPercentual(d)||/taxa|m[eé]dia|propor[cç][aã]o/i.test(d.metrica??""))return null;
+    const k=JSON.stringify([d.periodo,d.territorio,d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
+    if(!grupos.has(k))grupos.set(k,[]);
+    grupos.get(k)!.push(d);
+  }
+  const totais:DadoEixo01[]=[];
+  for(const ds of grupos.values()){
+    const total=ds.filter(d=>!d.categoria_recorte.trim()||/^total(?: geral)?$/i.test(d.categoria_recorte.trim()));
+    if(total.length===1){totais.push(total[0]);continue;}
+    // Só soma idades simples, únicas e completas para o intervalo declarado no título.
+    const intervalo=titulo.match(/(\d{1,3})\s*a\s*(\d{1,3})\s*anos?/i);
+    const parcelas=ds.filter(d=>/^\s*\d{1,3}\s*anos?\s*$/i.test(d.categoria_recorte));
+    if(!intervalo||total.length>1)continue;
+    const idades=parcelas.map(idade);
+    const primeiro=Number(intervalo[1]),ultimo=Number(intervalo[2]);
+    if(parcelas.length!==ultimo-primeiro+1||new Set(idades).size!==parcelas.length||!Array.from({length:ultimo-primeiro+1},(_,i)=>primeiro+i).every(i=>idades.includes(i)))continue;
+    totais.push({...parcelas[0],categoria_recorte:"Total",valor:parcelas.reduce((n,d)=>n+Number(d.valor),0) as DadoEixo01["valor"]});
+  }
+  return {totais,idades:dados.filter(d=>idade(d)!==null)};
+}
+function GraficoLinhasPorIdade({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}){
+  const categorias=Array.from(new Set(dados.map(d=>d.categoria_recorte))).sort((a,b)=>(inicioFaixaEtaria(a)??Infinity)-(inicioFaixaEtaria(b)??Infinity));
+  const series=Array.from(new Set(dados.map(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado]))));
+  const nomes=series.map(k=>{const d=dados.find(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado])===k)!;return d.serie_subrecorte||d.territorio||"Total";});
+  const cores=coresPorCategoria(nomes);
+  const {piso,teto,marcas,formatar:fmt}=escalaLinhas(dados.map(valorExibicao),dados.every(ehPercentual));
+  const x=(i:number)=>82+(categorias.length>1?i/(categorias.length-1):.5)*740;
+  const y=(v:number)=>320-(v-piso)/(teto-piso)*270;
+  return <div style={{padding:20}}>
+    <div className="radar-view-legend">{nomes.map((n,i)=><span key={series[i]}><i style={{background:cores[i]}}/>{n}</span>)}</div>
+    <svg viewBox="0 0 900 375" style={{width:"100%",display:"block"}} role="img" aria-label="Distribuição por idade">
+      {marcas.map(v=><g key={v}><line x1="82" x2="822" y1={y(v)} y2={y(v)} stroke="#e8e0ec"/><text x="72" y={y(v)+4} textAnchor="end" fontSize="12" fill="#53657c">{fmt(v)}</text></g>)}
+      {categorias.map((c,i)=><text key={c} x={x(i)} y="350" textAnchor="middle" fontSize="12" fill="#53657c">{c}</text>)}
+      {series.map((k,i)=>{const ds=dados.filter(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado])===k);const pontos=categorias.map((c,j)=>{const matches=ds.filter(d=>d.categoria_recorte===c);return matches.length===1?{d:matches[0],x:x(j),y:y(valorExibicao(matches[0]))}:null;});return <g key={k}>{pontos.map((p,j)=>p&&j>0&&pontos[j-1]?<line key={"l"+j} x1={pontos[j-1]!.x} y1={pontos[j-1]!.y} x2={p.x} y2={p.y} stroke={cores[i]} strokeWidth="2.5" strokeLinecap="round"/>:null)}{pontos.map((p,j)=>p&&<circle key={j} cx={p.x} cy={p.y} r="4" fill={cores[i]} stroke="white" strokeWidth="1" tabIndex={0} aria-label={nomes[i]+": "+formatar(p.d)}><title>{nomes[i]+" · "+p.d.categoria_recorte+": "+formatar(p.d)}</title></circle>)}</g>;})}
+    </svg>
   </div>;
 }
 
@@ -1700,7 +1747,9 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const uf = tipo === "barras_uf";
   const grupoTaxa = (m: string) => /taxa/i.test(m);
   const metricaAtual = metricas.includes(metrica) ? metrica : (metricas.find(m => !grupoTaxa(m)) || metricas[0]);
-  const linhas = validos.filter(d => d.tipo_valor !== "texto");
+  const linhasOriginais = validos.filter(d => d.tipo_valor !== "texto");
+  const dadosPopulacao=tipo==="linhas"?prepararLinhasPopulacao(linhasOriginais,indicador.titulo):null;
+  const linhas=aba==="grafico"&&dadosPopulacao?dadosPopulacao.totais:linhasOriginais;
   const periodos = Array.from(new Set(linhas.map(d => exibirPeriodo(d.periodo)))).sort((a,b) => ordenarPeriodo(a)-ordenarPeriodo(b) || a.localeCompare(b,"pt-BR",{numeric:true}));
   const nomeSerie = (d: DadoEixo01) => d.serie_subrecorte || d.categoria_recorte || (d.territorio && periodos.length > 1 ? d.territorio : "") || "Total";
   const seriesLinha = Array.from(new Set(linhas.map(nomeSerie))).filter(Boolean);
@@ -1710,6 +1759,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     return idadeA===idadeB ? 0 : idadeA-idadeB;
   });
   const graficoTemporal = tipo === "linhas" && periodos.length > 1;
+  const graficoIdades=aba==="grafico"&&tipo==="linhas"&&new Set(linhasOriginais.map(d=>d.periodo)).size===1&&(dadosPopulacao?.idades??linhasOriginais).filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null).length>1;
   const metricasUF = Array.from(new Set(validos.map(d => d.metrica).filter((m): m is string => Boolean(m))));
   const [metricaUF, setMetricaUF] = [metrica, setMetrica];
   const metricaUFAtual = metricasUF.includes(metricaUF) ? metricaUF : (metricasUF.find(m => /quantidade|casos/i.test(m)) || metricasUF[0]);
@@ -1725,7 +1775,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   };
   const {piso:minLinha,teto:maxLinha,marcas:marcasLinha,formatar:formatarEixoLinha} = escalaLinhas(valoresLinha, linhas.length>0 && linhas.every(ehPercentual));
   const linhaX = (i: number) => 76 + (periodos.length > 1 ? i/(periodos.length-1) : .5)*700;
-  const linhaY = (v: number) => 250-(v-minLinha)/(maxLinha-minLinha)*210;
+  const linhaY = (v: number) => 340-(v-minLinha)/(maxLinha-minLinha)*300;
   const metricasComparacao = ["1.2.2", "1.2.5"].includes(indicador.indicador_id);
   const comparacaoCompleta = linhas.filter(d => !metricasComparacao || !metricaUFAtual || d.metrica === metricaUFAtual);
   const comparacao = tipo === "linhas" && graficoTemporal
@@ -1810,13 +1860,13 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
           </span>;
         })}
       </div>}
-      {aba === "grafico" && graficoTemporal && <div className="radar-line-wrap"><svg viewBox="0 0 820 290" className="radar-eixo-linechart" role="img"
+      {aba === "grafico" && graficoTemporal && <div className="radar-line-wrap"><svg viewBox="0 0 820 380" className="radar-eixo-linechart" role="img"
         aria-label={`Evolução de ${indicador.titulo}`}>
         {marcasLinha.map(v => {
           return <g key={v}><line x1="76" x2="776" y1={linhaY(v)} y2={linhaY(v)} stroke="#e8e0ec" />
             <text x="65" y={linhaY(v)+5} fontSize="12" textAnchor="end" fill="#53657c">{formatarEixoLinha(v)}</text></g>;
         })}
-        {periodos.map((p,i) => <text key={p} x={linhaX(i)} y="277" fontSize="12" textAnchor="middle" fill="#53657c">{exibirPeriodo(p)}</text>)}
+        {periodos.map((p,i) => <text key={p} x={linhaX(i)} y="367" fontSize="12" textAnchor="middle" fill="#53657c">{exibirPeriodo(p)}</text>)}
         {seriesLinha.map((serie,i) => {
           const cor = coresLinhas[i];
           const coords = periodos.map((p,j) => {
@@ -1824,8 +1874,8 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
             if (!d) return null;
             return { x: linhaX(j), y: linhaY(valorExibicao(d)), label: fmt(d), periodo: p };
           }).filter((x): x is {x:number;y:number;label:string;periodo:string} => x !== null);
-          return <g key={serie}>{coords.length>1 && <polyline points={coords.map(p=>`${p.x},${p.y}`).join(" ")} fill="none" stroke={cor} strokeWidth="3" className="radar-animated-line" pathLength={1} />}
-            {coords.map((p,j)=><circle key={j} cx={p.x} cy={p.y} r="7" fill={cor} stroke="white" strokeWidth="2" tabIndex={0}
+          return <g key={serie}>{coords.length>1 && <polyline points={coords.map(p=>`${p.x},${p.y}`).join(" ")} fill="none" stroke={cor} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" className="radar-animated-line" pathLength={1} />}
+            {coords.map((p,j)=><circle key={j} cx={p.x} cy={p.y} r="4.5" fill={cor} stroke="white" strokeWidth="1.2" tabIndex={0}
               aria-label={`${exibirPeriodo(p.periodo)}, ${serie}: ${p.label}`}
               onMouseEnter={() => setPontoAtivo({periodo:p.periodo,serie,valor:p.label,cor,x:p.x,y:p.y})}
               onMouseLeave={() => setPontoAtivo(null)}
@@ -1836,14 +1886,15 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
           </g>;
         })}
       </svg>
-      {pontoAtivo && <div className="radar-line-point-tooltip" role="status" style={{left:`${pontoAtivo.x/820*100}%`,top:`${pontoAtivo.y/290*100}%`}}>
+      {pontoAtivo && <div className="radar-line-point-tooltip" role="status" style={{left:`${pontoAtivo.x/820*100}%`,top:`${pontoAtivo.y/380*100}%`}}>
         <span><i style={{background:pontoAtivo.cor}} />{pontoAtivo.serie}</span>
         <strong>{exibirPeriodo(pontoAtivo.periodo)}</strong>
         <b>{pontoAtivo.valor}</b>
       </div>}
       </div>}
 
-      {aba === "grafico" && !graficoTemporal && <>
+      {graficoIdades && <GraficoLinhasPorIdade dados={(dadosPopulacao?.idades??linhasOriginais).filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)} formatar={fmt} />}
+      {aba === "grafico" && !graficoTemporal && !graficoIdades && <>
         {tipo === "linhas" && <p style={{marginBottom:12}}>Comparação dos valores disponíveis.</p>}
         {/* A métrica só é filtrada para a comparação por UF. */}
         {horizontaisAgrupadas ? (
