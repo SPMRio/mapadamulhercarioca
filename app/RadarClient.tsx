@@ -1423,7 +1423,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
   const mostrarHistorico=temHistorico && visao==="historico";
   const periodos=Array.from(new Set(registros.filter(d=>String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean)))
     .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
-  const temporal=!possuiTerritoriosRA(registros) && tipo!=="mapa_ra" && ["linhas","comparativo"].includes(tipo);
+  const temporal=!possuiTerritoriosRA(registros) && !["mapa","mapa_ra"].includes(tipo) && ["linhas","comparativo"].includes(tipo);
   const permite=aba==="grafico" && !["tabela","texto"].includes(tipo) && periodos.length>1;
   const selecionado=(periodos.includes(escolha)||(temporal&&escolha==="__todos__"))?escolha:temporal?"__todos__":periodos[0];
   const recorte=permite && selecionado!=="__todos__" ? registros.filter(d=>d.periodo.trim()===selecionado):registros;
@@ -1460,10 +1460,11 @@ function possuiTerritoriosRA(dados:DadoEixo01[]):boolean {
 function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}) {
   const [ativa,setAtiva]=useState<number|null>(null);
   const [recorte,setRecorte]=useState("");
-  const localizar=(d:DadoEixo01)=>identificarRA(d.territorio);
+  const localizar=(d:DadoEixo01)=>identificarRA(d.territorio) ?? identificarRA(d.categoria_recorte);
   const associados=dados.map(d=>({d,id:localizar(d)})).filter(x=>x.id!==null);
-  const chave=(d:DadoEixo01)=>JSON.stringify([d.categoria_recorte,d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
-  const opcoes=Array.from(new Map(associados.map(({d})=>[chave(d),[d.categoria_recorte,d.serie_subrecorte,d.metrica,d.unidade_dado].filter(Boolean).join(" · ")||"Total"])).entries());
+  const categoriaMapa=(d:DadoEixo01)=>identificarRA(d.categoria_recorte)!==null?"":d.categoria_recorte;
+  const chave=(d:DadoEixo01)=>JSON.stringify([categoriaMapa(d),d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
+  const opcoes=Array.from(new Map(associados.map(({d})=>[chave(d),[categoriaMapa(d),d.serie_subrecorte,d.metrica,d.unidade_dado].filter(Boolean).join(" · ")||"Total"])).entries());
   const atual=opcoes.some(([k])=>k===recorte)?recorte:opcoes[0]?.[0];
   const porRa=new Map<number,DadoEixo01[]>();
   for(const {d,id} of associados){if(id===null||chave(d)!==atual)continue;if(!porRa.has(id))porRa.set(id,[]);porRa.get(id)!.push(d);}
@@ -1486,6 +1487,7 @@ function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formata
     <p role="status" style={{minHeight:24,marginTop:12}}>{regiao?<><strong>{regiao[1]}</strong> · {dadoAtivo?formatar(dadoAtivo):"Sem dados para este recorte"}</>:"Passe o cursor ou selecione uma região para consultar o valor."}</p>
     <small>{unicos.size} de {regioes.length} regiões com valores únicos no recorte. Limites simplificados para visualização.</small>
     {porRa.size!==unicos.size&&<p>Algumas regiões possuem mais de um registro no mesmo recorte e não foram agregadas automaticamente.</p>}
+    {dados.some(d=>localizar(d)===null)&&<div style={{marginTop:12}}><strong>Registros sem localização no mapa</strong>{dados.filter(d=>localizar(d)===null).map((d,i)=><div key={i}>{d.categoria_recorte||d.territorio} · {formatar(d)}</div>)}</div>}
     {!associados.length&&<p>Não foi possível relacionar os nomes ou códigos das regiões aos dados publicados.</p>}
   </div>;
 }
@@ -1504,7 +1506,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     : ["1.2.2", "1.2.5"].includes(indicador.indicador_id) ? "barras"
     : tipoCadastrado;
   const fmt = formatarDadoIndicador;
-  if (aba==="grafico" && (tipo==="mapa_ra" || possuiTerritoriosRA(validos))) return <MapaRegioesAdministrativas dados={validos} formatar={fmt} />;
+  if (aba==="grafico" && (["mapa","mapa_ra"].includes(tipo) || possuiTerritoriosRA(validos))) return <MapaRegioesAdministrativas dados={validos} formatar={fmt} />;
   if (tipo === "tabela") return <TabelaIndicador dados={registros} formatar={fmt} />;
   if (tipo === "texto" && aba === "grafico") return (
     <div className="radar-world-grid">
