@@ -1195,7 +1195,7 @@ function GraficoBarrasEmpilhadas({ dados, titulo }: { dados: DadoEixo01[]; titul
   if (categoriasRaca) nomesSeries.sort((a,b)=>ordemRaca(a)-ordemRaca(b)||a.localeCompare(b,"pt-BR"));
   // Cada coluna representa 100% do total daquele grupo.
   const numero = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: Number.isInteger(v) ? 0 : 2 });
-  const porcentagem = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+  const porcentagem = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
   const descricaoSegmento = (quantidade: number, total: number) => {
     const participacao = total > 0 ? quantidade / total * 100 : 0;
     return percentual ? percentualExibicao(quantidade) : `${numero(quantidade)} · ${porcentagem(participacao)}`;
@@ -1390,6 +1390,8 @@ function formatarDadoIndicador(d: DadoEixo01): string {
 
 function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; aba: "grafico" | "tabela" }) {
   const [escolha,setEscolha]=useState("");
+  const [alvoPeriodo,setAlvoPeriodo]=useState<HTMLElement|null>(null);
+  useEffect(()=>{setAlvoPeriodo(document.getElementById("radar-periodo-tags"));},[indicador.indicador_id]);
   const [visao,setVisao]=useState<"atual"|"historico">("atual");
   const registros=dados.filter(d=>d.id_indicador===indicador.indicador_id);
   const tipo=(indicador.tipo_visualizacao??"").trim().toLowerCase();
@@ -1413,13 +1415,10 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
       <button type="button" className={visao==="atual"?"active":""} aria-pressed={visao==="atual"} onClick={()=>setVisao("atual")}>Visualização principal</button>
       <button type="button" className={visao==="historico"?"active":""} aria-pressed={visao==="historico"} onClick={()=>setVisao("historico")}>Evolução histórica</button>
     </div>}
-    {permite && !mostrarHistorico && <div className="radar-history-filter" style={{marginBottom:16}}>
-      <label htmlFor="radar-periodo-principal">Período de referência</label>
-      <select id="radar-periodo-principal" value={selecionado} onChange={e=>setEscolha(e.target.value)}>
+    {permite && !mostrarHistorico && alvoPeriodo && createPortal(<select id="radar-periodo-principal" aria-label="Período de referência" title="Período de referência" style={{width:"auto",maxWidth:"100%",height:34,border:"1px solid #ded2eb",borderRadius:18,padding:"0 12px",background:"#f2edf7",color:"#17365a",font:"inherit",fontSize:12,fontWeight:600,cursor:"pointer"}} value={selecionado} onChange={e=>setEscolha(e.target.value)}>
         {temporal&&<option value="__todos__">Todos os períodos</option>}
         {periodos.map(p=><option key={p} value={p}>{exibirPeriodo(p)}</option>)}
-      </select>
-    </div>}
+      </select>,alvoPeriodo)}
     {mostrarHistorico ? <HistoricoIndicador dados={historico} formatar={formatarDadoIndicador} /> : <VisualizacaoEixo1 indicador={indicador} dados={recorte} aba={aba} />}
   </>;
 }
@@ -1487,7 +1486,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     if (fatias.length < 2 || total <= 0) return <div className="radar-chart-empty"><p>Não há pelo menos duas categorias com valores positivos para este gráfico de pizza.</p></div>;
     const coresFatia = coresPorCategoria(fatias.map(f => f.nome));
     const percentual = validos.every(ehPercentual);
-    const formatoPercentual = percentualExibicao;
+    const formatoPercentual = (n:number) => n.toLocaleString("pt-BR",{maximumFractionDigits:2})+"%";
     const unidades = Array.from(new Set(validos.map(d => d.unidade_dado?.trim()).filter(Boolean)));
     const unidade = unidades.length === 1 ? unidades[0] : "";
     let acumulado = 0;
@@ -2125,6 +2124,7 @@ export default function RadarClient({
                         }
                         return territorios.map(t => <span key={t}>{t}</span>);
                       })()}
+                      <div id="radar-periodo-tags" style={{display:"flex",alignItems:"center"}} />
                     </div>
                     {selecionado.tipo_visualizacao?.trim().toLowerCase() !== "tabela" && <div className="radar-indicator-tabs" role="tablist" aria-label="Visualização dos dados">
                       <button type="button" role="tab" id="indicador-aba-grafico" aria-controls="indicador-conteudo" aria-selected={abaVisualizacao === "grafico"}
