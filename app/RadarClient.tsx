@@ -1911,7 +1911,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
       </div>}
       </div>}
 
-      {graficoIdades && <>{dadosPopulacao&&<div className="radar-history-values">{dadosPopulacao.totais.map((d,i)=><div key={i}><small>{d.serie_subrecorte} · Total</small><strong>{fmt(d)}</strong></div>)}</div>}{(dadosPopulacao?.idades??linhasOriginais).some(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)?<GraficoColunasPorIdade dados={(dadosPopulacao?.idades??linhasOriginais).filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)} formatar={fmt}/>:<p className="radar-history-note">Não há detalhamento por idade publicado neste ano.</p>}</>}
+      {graficoIdades && <>{dadosPopulacao&&<div className="radar-history-values">{dadosPopulacao.totais.map((d,i)=><div key={i}><small>{d.serie_subrecorte} · Total</small><strong>{fmt(d)}</strong></div>)}</div>}{(dadosPopulacao?.idades??linhasOriginais).some(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)?<GraficoColunasPorIdade dados={(dadosPopulacao?.idades??linhasOriginais).filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)} formatar={fmt}/>:null}</>}
       {aba === "grafico" && !graficoTemporal && !graficoIdades && <>
         {tipo === "linhas" && <p style={{marginBottom:12}}>Comparação dos valores disponíveis.</p>}
         {/* A métrica só é filtrada para a comparação por UF. */}
