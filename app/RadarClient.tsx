@@ -1,6 +1,6 @@
 "use client";
 
-import RadarInfografico from "./RadarInfografico";
+import Image from "next/image";
 import { regioes } from "./regioes-administrativas";
 
 import {
@@ -14,21 +14,23 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-// Eixos temáticos oficiais do catálogo. São exibidos mesmo antes da carga de dados.
-const temas = [
-  "Visão geral",
-  "Violência",
-  "Cuidados",
-  "Segurança pública",
-  "Meninas",
-  "Saúde",
-  "Educação",
-  "Emprego e renda",
-  "Cultura",
-  "Assistência social",
-  "Mulheres",
-  "CODIM",
-];
+const infograficosPorEixo = {
+  "Visão geral": ["radar-de-dados"],
+  "Violência": ["violencia-1", "violencia-2", "violencia-3"],
+  "Cuidados": ["cuidados"],
+  "Segurança pública": ["seguranca-publica"],
+  "Meninas": ["meninas"],
+  "Saúde": ["saude"],
+  "Educação": ["educacao"],
+  "Emprego e renda": ["emprego-e-renda"],
+  "Cultura": ["cultura"],
+  "Assistência social": ["assistencia-social"],
+  "Mulheres": ["mulheres"],
+  "CODIM": ["codim"],
+};
+
+type Eixo = keyof typeof infograficosPorEixo;
+const temas = Object.keys(infograficosPorEixo) as Eixo[];
 
 // Cartela institucional SPM-Rio: ordem intercalada para distinguir categorias adjacentes.
 const CORES_GRAFICOS = ["#6D2DAD", "#42B9EB", "#FAD049", "#67B7A8", "#C875A5", "#13335A", "#C488F4", "#247FB5", "#FFE28A", "#EBAAC5", "#83C9B5", "#E2C9F5"];
@@ -2155,7 +2157,7 @@ export default function RadarClient({
   useEffect(() => {
     if (seletorAberto) buscaRef.current?.focus({ preventScroll: true });
   }, [seletorAberto]);
-  function selecionarTema(novoTema: string) {
+  function selecionarTema(novoTema: Eixo) {
     setTema(novoTema);
     setIndicadorId("");
     setAbaVisualizacao("grafico");
@@ -2217,22 +2219,17 @@ export default function RadarClient({
               <h3>{tema === "Visão geral" ? "Panorama do Radar de Dados" : `Panorama de ${tema}`}</h3>
               <p>Explore os indicadores, acompanhe os recortes disponíveis e consulte as fontes utilizadas.</p>
             </div>
-            {tema === "Visão geral" ? (
-              <RadarInfografico />
-            ) : (
-              <div className="radar-infographic-grid">
-                {["Destaque do eixo", "Evolução dos dados", "Comparativo"].map((nome, index) => (
-                  <article className="radar-infographic-card" key={nome}>
-                    <span className="radar-infographic-top">INFOGRÁFICO {String(index + 1).padStart(2, "0")}</span>
-                    <div className="radar-infographic-placeholder" aria-hidden="true">
-                      <div className="radar-infographic-symbol">{index === 0 ? "✦" : index === 1 ? "↗" : "◫"}</div>
-                    </div>
-                    <h4>{nome}</h4>
-                    <p>Indicador a definir</p>
-                  </article>
-                ))}
-              </div>
-            )}
+            <div className="radar-infographic-grid">
+              {infograficosPorEixo[tema].map((arquivo, indice, paginas) => {
+                const imagem = `/infograficos/${arquivo}.png`;
+                const titulo = `Infográfico de ${tituloEixo(tema)}${paginas.length > 1 ? `, página ${indice + 1} de ${paginas.length}` : ""}`;
+                return (
+                  <a className="radar-infographic-page" href={imagem} key={arquivo} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${titulo.toLowerCase()} em nova aba`}>
+                    <Image src={imagem} alt={titulo} width={375} height={532} unoptimized />
+                  </a>
+                );
+              })}
+            </div>
           </section>
 
           <section className="radar-explorer" aria-label="Explorar indicadores do eixo">
