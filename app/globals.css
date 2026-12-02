@@ -856,3 +856,27 @@ footer{background:#410d7b}
 /* Controles e campos também usam a tipografia institucional. */
 input,textarea,button,select{font-family:inherit}
 strong,b{font-weight:500}
+
+/* Os cartões do Radar são elementos independentes e fluem na ordem de leitura. */
+.ri-root .ri-top-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  grid-template-rows: none;
+  align-items: start;
+  gap: 12px;
+}
+.ri-root .ri-top-grid > :is(.ri-world, .ri-pop-unificada, .ri-violence, .ri-femicide, .ri-income) {
+  grid-area: auto;
+  min-height: 0;
+  align-self: start;
+}
+.ri-root .ri-top-grid > .ri-income {
+  grid-column: 1 / -1;
+  width: min(100%, 700px);
+}
+.ri-root .ri-world-flag {
+  display: block;
+  width: min(100%, 144px);
+  height: auto;
+  color: var(--purple);
+}

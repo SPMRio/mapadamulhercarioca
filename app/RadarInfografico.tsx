@@ -5,7 +5,20 @@ function Pessoa({cor="#7131ae",saia=false,tamanho=54}:{cor?:string;saia?:boolean
 return <svg width={tamanho} height={tamanho*1.35} viewBox="0 0 64 88" fill="none" aria-hidden="true"><circle cx="32" cy="11" r="10" fill={cor}/>{saia?<path d="M24 23h16l8 35H16l8-35Z" fill={cor}/>:<rect x="21" y="23" width="22" height="37" rx="8" fill={cor}/>}<path d="M24 27 15 51M40 27l9 24" stroke={cor} strokeWidth="8" strokeLinecap="round"/><path d="M25 57v23M39 57v23" stroke={cor} strokeWidth="8" strokeLinecap="round"/></svg>}
 function PessoasIlustradas({compacta=false}:{compacta?:boolean}){return <div className={`ri-people-art${compacta?" compact":""}`} aria-hidden="true"><Pessoa cor="#7131ae" saia tamanho={compacta?40:55}/><Pessoa cor="#42b9e5" tamanho={compacta?40:55}/></div>}
 function MundoIlustrado() {
-  return <span className="material-symbols-rounded ri-world-art ri-material-globe" aria-hidden="true">public</span>;
+  return (
+    <svg className="ri-world-art ri-world-flag" viewBox="0 0 126 150" fill="none" aria-hidden="true">
+      <path d="M18 148v-15h22v-13h24v-13h26v41Z" fill="currentColor" />
+      <path d="M34 127 9 12" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+      <path d="M14 15c34 13 43-19 82-12l12 44c-37-9-51 26-85 12Z" fill="currentColor" />
+      <g stroke="white" strokeWidth="1.8">
+        <circle cx="59" cy="28" r="12" />
+        <ellipse cx="59" cy="28" rx="5" ry="12" />
+        <path d="M47 28h24M50 21h18M50 35h18" />
+      </g>
+      <circle cx="63" cy="70" r="10" fill="currentColor" />
+      <path d="m47 106 9-21h17l12 17m-48-7 13 3 7-9m4 14-8 17m13-17 12 8 6 18" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 }
 function MulheresIlustradas(){return <div className="ri-women-art" aria-hidden="true">{["#caa1e9","#9959cb","#7131ae","#caa1e9"].map((cor,i)=><Pessoa key={i} cor={cor} saia tamanho={46}/>)}</div>}
 function TestemunhasIlustradas(){return <svg className="ri-witness-art" viewBox="0 0 110 80" fill="none" aria-hidden="true"><path d="M6 41Q55-13 104 41Q55 94 6 41Z" fill="#dfbbf4" stroke="#7131ae" strokeWidth="4"/><circle cx="55" cy="41" r="23" fill="#7131ae"/><circle cx="55" cy="41" r="10" fill="#fff"/><circle cx="55" cy="41" r="5" fill="#7131ae"/></svg>}
@@ -73,6 +86,21 @@ export default function RadarInfografico() {
           </div>
           <small className="ri-pop-fonte">Fonte: Instituto Brasileiro de Geografia e Estatística (IBGE)</small>
         </article>
+        <article className="ri-card ri-violence">
+          <div className="ri-card-head"><span className="ri-icon" aria-hidden="true">◇</span><h4>Violência doméstica e familiar</h4></div>
+          <div className="ri-big-number"><strong>23,6 milhões</strong><span>de mulheres já sofreram violência no Brasil</span></div>
+          <MulheresIlustradas /><div className="ri-violence-grid">
+            <Stat valor="27%" legenda="das brasileiras · cerca de 1 em cada 4 mulheres" />
+            <Stat valor="30%" legenda="média mundial (OMS)" />
+          </div>
+          <div className="ri-divider" />
+          <h5>Rio de Janeiro</h5>
+          <div className="ri-inline-stats"><Stat valor="2,5 milhões+" legenda="de mulheres" /><Stat valor="3º" legenda="estado com mais casos no país" /></div>
+          <div className="ri-witness-illustration"><TestemunhasIlustradas /><span>Testemunhas nas situações de violência</span></div><div className="ri-witness">
+            <div><strong>7 em cada 10</strong><span>casos tiveram testemunhas</span></div>
+            <div><strong>71%</strong><span>das agressões com testemunhas foram presenciadas por crianças</span></div>
+          </div>
+        </article>
         <article className="ri-card ri-femicide">
           <div className="ri-card-head"><span className="ri-icon" aria-hidden="true">◷</span><h4>Feminicídio</h4></div>
           <div className="ri-femicide-hero"><strong>1.470</strong><span>vítimas no Brasil</span></div>
@@ -87,7 +115,7 @@ export default function RadarInfografico() {
           </div>
           <div className="ri-divider" />
           <h5>Rio de Janeiro · 2025</h5>
-          <div className="ri-inline-stats"><Stat valor="104" legenda="casos" /><Stat valor="2º" legenda="estado com mais vítimas" /></div>
+          <div className="ri-inline-stats"><Stat valor="104" legenda="casos" /><Stat valor="3º" legenda="estado com mais vítimas" /></div>
           <div className="ri-rate">Taxa por 100 mil habitantes <b>RJ: 1,35</b><b>Brasil: 1,67</b></div>
         </article>
       <article className="ri-income">
@@ -110,24 +138,6 @@ export default function RadarInfografico() {
           </div>
         </div>
       </article>
-      </div>
-      <div className="ri-mid-grid">
-        <article className="ri-card ri-violence">
-          <div className="ri-card-head"><span className="ri-icon" aria-hidden="true">◇</span><h4>Violência doméstica e familiar</h4></div>
-          <div className="ri-big-number"><strong>23,6 milhões</strong><span>de mulheres já sofreram violência no Brasil</span></div>
-          <MulheresIlustradas /><div className="ri-violence-grid">
-            <Stat valor="27%" legenda="das brasileiras · cerca de 1 em cada 4 mulheres" />
-            <Stat valor="30%" legenda="média mundial (OMS)" />
-          </div>
-          <div className="ri-divider" />
-          <h5>Rio de Janeiro</h5>
-          <div className="ri-inline-stats"><Stat valor="2,5 milhões+" legenda="de mulheres" /><Stat valor="3º" legenda="estado com mais casos no país" /></div>
-          <div className="ri-witness-illustration"><TestemunhasIlustradas /><span>Testemunhas nas situações de violência</span></div><div className="ri-witness">
-            <div><strong>7 em cada 10</strong><span>casos tiveram testemunhas</span></div>
-            <div><strong>71%</strong><span>das agressões com testemunhas foram presenciadas por crianças</span></div>
-          </div>
-        </article>
-
       </div>
       <p className="ri-footnote">Síntese com os valores fornecidos para o infográfico. Consulte as fontes e notas metodológicas dos indicadores para contextualização.</p>
     </div>
