@@ -97,6 +97,7 @@
   font: normal 24px / 1 "Material Symbols Rounded";
   font-feature-settings: "liga";
   font-variation-settings: "FILL" 1;
+  text-transform: none;
   white-space: nowrap;
   overflow: hidden;
   width: 1em;
