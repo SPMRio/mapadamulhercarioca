@@ -857,26 +857,85 @@ footer{background:#410d7b}
 input,textarea,button,select{font-family:inherit}
 strong,b{font-weight:500}
 
-/* Os cartões do Radar são elementos independentes e fluem na ordem de leitura. */
+/* A grade acompanha a largura do Radar, inclusive quando o menu lateral está aberto. */
+.ri-root {
+  container-type: inline-size;
+  max-width: 900px;
+}
 .ri-root .ri-top-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: none;
-  align-items: start;
   gap: 12px;
 }
 .ri-root .ri-top-grid > :is(.ri-world, .ri-pop-unificada, .ri-violence, .ri-femicide, .ri-income) {
   grid-area: auto;
+  min-width: 0;
   min-height: 0;
-  align-self: start;
+  align-self: stretch;
 }
 .ri-root .ri-top-grid > .ri-income {
   grid-column: 1 / -1;
-  width: min(100%, 700px);
+}
+@container (min-width: 620px) {
+  .ri-root .ri-top-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .ri-root .ri-world-flag {
-  display: block;
-  width: min(100%, 144px);
+  width: min(100%, 134px);
   height: auto;
-  color: var(--purple);
+  color: #6d2dad;
+}
+.ri-root .ri-pop-unificada-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.ri-root .ri-pop-br,
+.ri-root .ri-pop-rj {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.ri-root .ri-pop-rj {
+  padding-top: 10px;
+  border-top: 1px solid #e9dcf1;
+}
+@container (min-width: 325px) and (max-width: 619px) {
+  .ri-root .ri-pop-unificada-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 680px) {
+  .ri-root .ri-pop-unificada-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ri-root .ri-pop-local {
+  max-width: 100%;
+  white-space: normal;
+}
+.ri-root .ri-pop-local svg {
+  flex: none;
+}
+.ri-root .ri-pop-icons {
+  min-height: 0;
+  height: 62px;
+  flex: none;
+  gap: 10px;
+}
+.ri-root .ri-pop-icons svg {
+  height: 100%;
+  width: min(40%, 34px);
+}
+.ri-root .ri-pop-numbers,
+.ri-root .ri-rj-sex {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ri-root .ri-pop-numbers strong,
+.ri-root .ri-rj-sex b {
+  font-size: clamp(14px, 3.4cqw, 23px);
+  white-space: nowrap;
 }
