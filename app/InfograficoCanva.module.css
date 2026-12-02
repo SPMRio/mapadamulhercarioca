@@ -1,0 +1,72 @@
+.galeria {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.moldura {
+  width: min(100%, 670px);
+  min-width: 0;
+  margin: 0;
+  container-type: inline-size;
+}
+
+.arte {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 12px;
+}
+
+.camada,
+.figura {
+  position: absolute;
+}
+
+.camada[aria-hidden="true"] {
+  pointer-events: none;
+}
+
+.texto {
+  font-family: inherit;
+  white-space: pre-wrap;
+  line-height: 1;
+}
+
+.texto a:focus-visible {
+  outline: 1px solid currentColor;
+}
+
+.vetor,
+.recorte {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.recorte {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.figura {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.leitura {
+  margin-top: 14px;
+}
+
+.leitura summary {
+  width: fit-content;
+  margin-bottom: 12px;
+  color: var(--purple);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.definicoes {
+  position: absolute;
+}
