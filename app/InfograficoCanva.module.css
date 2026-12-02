@@ -30,6 +30,7 @@
 .texto {
   font-family: inherit;
   white-space: pre-wrap;
+  font-size: 0;
   line-height: 1;
 }
 
