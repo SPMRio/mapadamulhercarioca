@@ -2,6 +2,7 @@ import { useId, type CSSProperties } from "react";
 import estilos from "./InfograficoCanva.module.css";
 import paginas from "./infograficos-canva.json";
 import graficos from "./infograficos-vetores.json";
+import { paineisDaPagina } from "./infograficos-paineis";
 
 type Texto = {
   t: string;
@@ -68,48 +69,63 @@ export default function InfograficoCanva({ eixo }: { eixo: string }) {
 
   return <div className={estilos.galeria}>
     {artes.map((arte, pagina) => (
-      <figure key={arte.titulo} aria-label={arte.titulo} className={estilos.moldura}>
-        <div className={estilos.arte} style={{
-          "--arte-unidade": `${100 / arte.w}cqw`,
-          aspectRatio: `${arte.w} / ${arte.h}`,
-          backgroundColor: arte.fundo,
-        } as CSSProperties}>
-          {arte.camadas.map((item, i) => {
-            const { box, text, media, svg } = item;
-            const vetor = item.vetor ? vetoresPorCamada[item.vetor] : undefined;
-            const desenho = svg ?? vetor;
-            const filtro = `${id}-cor-${pagina}-${i}`;
-            return <div key={i} className={estilos.camada} style={{
-              left: escala(item.x), top: escala(item.y), width: escala(item.w),
-              height: escala(item.h), opacity: item.o,
-              transform: item.r ? `rotate(${item.r}deg)` : undefined,
-              backgroundColor: box?.cor,
-              border: box?.traco ? `${escala(box.traco)} solid ${box.borda}` : undefined,
-              borderRadius: box?.raio ? escala(box.raio) : undefined,
-            }} aria-hidden={text ? undefined : true}>
-              {text && <TextoDaArte texto={text} />}
-              {desenho && <svg viewBox={desenho.view} preserveAspectRatio="none" className={estilos.vetor} focusable="false">
-                {desenho.paths.map((p, j) => <path key={j} d={p.d} fill={p.fill}
-                  stroke={p.stroke} strokeWidth={p.weight} />)}
-              </svg>}
-              {media && <div className={estilos.recorte}>
-                {media.cor && <svg width="0" height="0" className={estilos.definicoes} aria-hidden="true">
-                  <defs><filter id={filtro} colorInterpolationFilters="sRGB">
-                    <feFlood floodColor={media.cor} />
-                    <feComposite in2="SourceAlpha" operator="in" />
-                  </filter></defs>
-                </svg>}
-                <div className={estilos.figura} style={{
-                  left: escala(media.x), top: escala(media.y), width: escala(media.w), height: escala(media.h),
-                  transform: `rotate(${media.r ?? 0}deg) scale(${media.fx ? -1 : 1}, ${media.fy ? -1 : 1})`,
-                  backgroundImage: `url("${media.url}")`,
-                  filter: media.cor ? `url("#${filtro}")` : undefined,
-                }} />
-              </div>}
-            </div>;
-          })}
-        </div>
-      </figure>
+      <section key={arte.titulo} aria-label={arte.titulo} className={estilos.pagina}>
+        {paineisDaPagina(arte.titulo, arte.w, arte.h).map((painel, bloco) => (
+          <div key={bloco} className={estilos.moldura} data-largo={painel.largo || undefined}>
+            <div className={estilos.arte} style={{
+              "--arte-unidade": `${100 / painel.w}cqw`,
+              aspectRatio: `${painel.w} / ${painel.h}`,
+              backgroundColor: arte.fundo,
+            } as CSSProperties}>
+              {arte.camadas.map((item, i) => {
+                const alinhamento = item.text?.[0].a;
+                const deslocamento = Math.min(item.w / 2, 16);
+                const xTexto = item.x + (item.r || alinhamento === "center" ? item.w / 2
+                  : alinhamento === "right" ? item.w - deslocamento : deslocamento);
+                const yTexto = item.y + (item.r ? item.h / 2 : Math.min(item.h / 2, 8));
+                const pertence = item.text
+                  ? xTexto >= painel.x && xTexto < painel.x + painel.w &&
+                    yTexto >= painel.y && yTexto < painel.y + painel.h
+                  : item.x + item.w > painel.x && item.x < painel.x + painel.w &&
+                    item.y + item.h > painel.y && item.y < painel.y + painel.h;
+                if (!pertence) return null;
+                const { box, text, media, svg } = item;
+                const vetor = item.vetor ? vetoresPorCamada[item.vetor] : undefined;
+                const desenho = svg ?? vetor;
+                const filtro = `${id}-cor-${pagina}-${bloco}-${i}`;
+                return <div key={i} className={estilos.camada} style={{
+                  left: escala(item.x - painel.x), top: escala(item.y - painel.y), width: escala(item.w),
+                  height: escala(item.h), opacity: item.o,
+                  transform: item.r ? `rotate(${item.r}deg)` : undefined,
+                  backgroundColor: box?.cor,
+                  border: box?.traco ? `${escala(box.traco)} solid ${box.borda}` : undefined,
+                  borderRadius: box?.raio ? escala(box.raio) : undefined,
+                }} aria-hidden={text ? undefined : true}>
+                  {text && <TextoDaArte texto={text} />}
+                  {desenho && <svg viewBox={desenho.view} preserveAspectRatio="none" className={estilos.vetor} focusable="false">
+                    {desenho.paths.map((p, j) => <path key={j} d={p.d} fill={p.fill}
+                      stroke={p.stroke} strokeWidth={p.weight} />)}
+                  </svg>}
+                  {media && <div className={estilos.recorte}>
+                    {media.cor && <svg width="0" height="0" className={estilos.definicoes} aria-hidden="true">
+                      <defs><filter id={filtro} colorInterpolationFilters="sRGB">
+                        <feFlood floodColor={media.cor} />
+                        <feComposite in2="SourceAlpha" operator="in" />
+                      </filter></defs>
+                    </svg>}
+                    <div className={estilos.figura} style={{
+                      left: escala(media.x), top: escala(media.y), width: escala(media.w), height: escala(media.h),
+                      transform: `rotate(${media.r ?? 0}deg) scale(${media.fx ? -1 : 1}, ${media.fy ? -1 : 1})`,
+                      backgroundImage: `url("${media.url}")`,
+                      filter: media.cor ? `url("#${filtro}")` : undefined,
+                    }} />
+                  </div>}
+                </div>;
+              })}
+            </div>
+          </div>
+        ))}
+      </section>
     ))}
   </div>;
 }
