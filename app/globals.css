@@ -67,10 +67,6 @@ footer{background:var(--navy);color:#fff;padding:36px 6vw;display:grid;grid-temp
 .radar-overview-heading{margin:0 0 18px}
 .radar-overview-heading h3{font-size:23px;line-height:1.2;margin:0 0 6px;color:var(--navy)}
 .radar-overview-heading p{font-size:12px;line-height:1.55;color:#687b8e;margin:0;max-width:640px}
-.radar-infographic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),375px));gap:16px}
-.radar-infographic-page{display:block;border-radius:12px;outline-offset:4px}
-.radar-infographic-page img{display:block;width:100%;height:auto;border:1px solid #ddd3e7;border-radius:12px}
-.radar-infographic-page:focus-visible{outline:2px solid var(--purple)}
 .radar-explorer{margin-top:32px;border-top:1px solid #e3dbe9;padding-top:28px}
 .radar-explorer-heading span{font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--purple)}
 .radar-explorer-heading h3{margin:7px 0 5px;font-size:24px;line-height:1.2;color:var(--navy)}
