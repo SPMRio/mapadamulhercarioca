@@ -295,3 +295,60 @@ export const infograficos: Record<string, Bloco[]> = {
     },
   ],
 };
+
+export type Aparencia = {
+  tom: "roxo" | "lilas" | "amarelo" | "azul" | "claro";
+  icones: [string, ...string[]];
+  grafico: "anel" | "barra";
+  largura?: "inteira";
+};
+
+export const aparencias: Record<string, Aparencia[]> = {
+  "Violência": [
+    { tom: "lilas", icones: ["shield_person", "campaign", "record_voice_over", "gavel", "report", "woman", "groups"], grafico: "anel", largura: "inteira" },
+    { tom: "roxo", icones: ["female", "person_off", "warning", "diversity_3", "group", "medical_services", "home"], grafico: "anel", largura: "inteira" },
+    { tom: "azul", icones: ["hub", "support_agent", "apartment", "house", "woman", "child_care", "health_and_safety"], grafico: "barra", largura: "inteira" },
+  ],
+  "Cuidados": [
+    { tom: "claro", icones: ["schedule", "woman", "man", "person", "groups"], grafico: "barra" },
+    { tom: "lilas", icones: ["family_restroom", "pregnant_woman", "child_care", "school", "description", "assignment"], grafico: "anel" },
+    { tom: "roxo", icones: ["home", "woman", "diversity_3", "man", "family_restroom"], grafico: "barra", largura: "inteira" },
+  ],
+  "Segurança pública": [
+    { tom: "roxo", icones: ["gavel", "woman", "man", "apartment", "medical_services", "crib", "child_care"], grafico: "barra" },
+    { tom: "azul", icones: ["school", "show_chart", "girl", "groups", "warning"], grafico: "anel" },
+  ],
+  "Meninas": [
+    { tom: "lilas", icones: ["girl", "child_care", "girl", "groups", "pregnant_woman", "diversity_3", "trending_down"], grafico: "barra" },
+    { tom: "claro", icones: ["volunteer_activism", "report", "shield_person", "home", "school", "menu_book"], grafico: "anel" },
+  ],
+  "Saúde": [
+    { tom: "claro", icones: ["pregnant_woman", "child_care", "woman", "medical_services", "health_and_safety"], grafico: "anel", largura: "inteira" },
+    { tom: "roxo", icones: ["health_and_safety", "psychology", "woman", "health_metrics", "medical_services"], grafico: "barra" },
+    { tom: "lilas", icones: ["monitor_heart", "man", "woman"], grafico: "anel" },
+  ],
+  "Educação": [
+    { tom: "claro", icones: ["school", "girl", "boy", "co_present", "groups"], grafico: "barra" },
+    { tom: "lilas", icones: ["workspace_premium", "woman", "man", "school", "diversity_3", "help"], grafico: "anel" },
+  ],
+  "Emprego e renda": [
+    { tom: "roxo", icones: ["payments", "woman", "man", "currency_exchange", "schedule", "work"], grafico: "barra" },
+    { tom: "lilas", icones: ["work", "badge", "woman", "man", "groups", "person", "storefront"], grafico: "anel" },
+  ],
+  "Cultura": [
+    { tom: "amarelo", icones: ["movie", "theaters", "movie", "trending_up"], grafico: "barra" },
+    { tom: "claro", icones: ["theater_comedy", "account_balance", "museum", "music_note", "celebration", "music_note", "support_agent"], grafico: "anel" },
+  ],
+  "Assistência social": [
+    { tom: "amarelo", icones: ["payments", "assignment", "family_restroom", "home", "credit_card", "woman"], grafico: "anel" },
+    { tom: "roxo", icones: ["volunteer_activism", "payments", "work_off", "child_care", "diversity_3"], grafico: "barra" },
+  ],
+  "Mulheres": [
+    { tom: "roxo", icones: ["woman", "location_on", "restaurant", "accessible", "groups"], grafico: "barra" },
+    { tom: "azul", icones: ["public", "flight", "translate", "location_city", "groups"], grafico: "anel" },
+    { tom: "amarelo", icones: ["diversity_3", "shield_person", "transgender", "church", "groups", "local_florist"], grafico: "barra", largura: "inteira" },
+  ],
+  "CODIM": [
+    { tom: "lilas", icones: ["groups", "co_present", "diversity_3", "campaign", "account_balance"], grafico: "anel", largura: "inteira" },
+  ],
+};
