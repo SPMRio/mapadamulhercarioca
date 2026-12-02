@@ -35,7 +35,6 @@ type Pagina = {
   titulo: string;
   w: number;
   h: number;
-  fundo: string;
   camadas: Camada[];
 };
 
@@ -75,7 +74,6 @@ export default function InfograficoCanva({ eixo }: { eixo: string }) {
             <div className={estilos.arte} style={{
               "--arte-unidade": `${100 / painel.w}cqw`,
               aspectRatio: `${painel.w} / ${painel.h}`,
-              backgroundColor: arte.fundo,
             } as CSSProperties}>
               {arte.camadas.map((item, i) => {
                 const alinhamento = item.text?.[0].a;
