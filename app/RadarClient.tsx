@@ -2270,10 +2270,6 @@ export default function RadarClient({
             )}
           </section>
 
-          <section className="radar-overview" aria-label={`Painel de infográficos de ${tituloEixo(tema)}`}>
-            <InfograficoCanva eixo={tema} titulo={tituloEixo(tema)} />
-          </section>
-
           {!carregando && !erro && selecionado && (
             <section className="radar-explorer" aria-label="Dados do indicador selecionado">
                   <article className="panel wide radar-indicator">
@@ -2348,6 +2344,10 @@ export default function RadarClient({
                   </article>
             </section>
           )}
+
+          <section className="radar-overview" aria-label={`Painel de infográficos de ${tituloEixo(tema)}`}>
+            <InfograficoCanva eixo={tema} titulo={tituloEixo(tema)} />
+          </section>
         </div>
       </section>
       {catalogoAberto && (
