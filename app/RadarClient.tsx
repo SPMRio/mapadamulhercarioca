@@ -2212,14 +2212,6 @@ export default function RadarClient({
             </div>
           </div>
 
-          <section className="radar-overview" aria-label={`Painel de infográficos de ${tituloEixo(tema)}`}>
-            <div className="radar-overview-heading">
-              <h3>{tema === "Visão geral" ? "Panorama do Radar de Dados" : `Panorama de ${tema}`}</h3>
-              <p>Explore os indicadores, acompanhe os recortes disponíveis e consulte as fontes utilizadas.</p>
-            </div>
-            <InfograficoCanva eixo={tema} titulo={tituloEixo(tema)} />
-          </section>
-
           <section className="radar-explorer" aria-label="Explorar indicadores do eixo">
             <div className="radar-explorer-heading">
               <div>
@@ -2274,7 +2266,20 @@ export default function RadarClient({
                     </div>
                   )}
                 </div>
-                {selecionado && (
+              </>
+            )}
+          </section>
+
+          <section className="radar-overview" aria-label={`Painel de infográficos de ${tituloEixo(tema)}`}>
+            <div className="radar-overview-heading">
+              <h3>{tema === "Visão geral" ? "Panorama do Radar de Dados" : `Panorama de ${tema}`}</h3>
+              <p>Explore os indicadores, acompanhe os recortes disponíveis e consulte as fontes utilizadas.</p>
+            </div>
+            <InfograficoCanva eixo={tema} titulo={tituloEixo(tema)} />
+          </section>
+
+          {!carregando && !erro && selecionado && (
+            <section className="radar-explorer" aria-label="Dados do indicador selecionado">
                   <article className="panel wide radar-indicator">
                     <div className="panel-head">
                       <div>
@@ -2345,10 +2350,8 @@ export default function RadarClient({
                       )}
                     </div>
                   </article>
-                )}
-              </>
-            )}
-          </section>
+            </section>
+          )}
         </div>
       </section>
       {catalogoAberto && (
