@@ -1,7 +1,6 @@
 "use client";
 
-import RadarInfografico from "./RadarInfografico";
-import InfograficoEixo from "./InfograficoEixo";
+import InfograficoCanva from "./InfograficoCanva";
 import { regioes } from "./regioes-administrativas";
 
 import {
@@ -2218,7 +2217,7 @@ export default function RadarClient({
               <h3>{tema === "Visão geral" ? "Panorama do Radar de Dados" : `Panorama de ${tema}`}</h3>
               <p>Explore os indicadores, acompanhe os recortes disponíveis e consulte as fontes utilizadas.</p>
             </div>
-            {tema === "Visão geral" ? <RadarInfografico /> : <InfograficoEixo eixo={tema} />}
+            <InfograficoCanva eixo={tema} titulo={tituloEixo(tema)} />
           </section>
 
           <section className="radar-explorer" aria-label="Explorar indicadores do eixo">
