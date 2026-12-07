@@ -27,7 +27,7 @@ type Camada = {
   text?: Texto[];
   box?: { cor?: string; borda?: string; traco?: number; raio?: number };
   media?: { url: string; x: number; y: number; w: number; h: number; r?: number; cor?: string; fx?: boolean; fy?: boolean };
-  svg?: { view: string; paths: { d: string; fill: string; stroke?: string; weight?: number }[] };
+  svg?: { view: string; paths: { d: string; fill: string; stroke?: string; weight?: number; transform?: string }[] };
   vetor?: string;
 };
 
@@ -103,7 +103,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                   {text && <TextoDaArte texto={text} />}
                   {desenho && <svg viewBox={desenho.view} preserveAspectRatio="none" className={estilos.vetor} focusable="false">
                     {desenho.paths.map((p, j) => <path key={j} d={p.d} fill={p.fill}
-                      stroke={p.stroke} strokeWidth={p.weight} />)}
+                      stroke={p.stroke} strokeWidth={p.weight} transform={p.transform} />)}
                   </svg>}
                   {media && <div className={estilos.recorte}>
                     {media.cor && <svg width="0" height="0" className={estilos.definicoes} aria-hidden="true">
