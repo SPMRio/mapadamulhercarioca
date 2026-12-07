@@ -1,7 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import estilos from "./InfograficoCanva.module.css";
 import paginas from "./infograficos-canva.json";
-import graficos from "./infograficos-vetores.json";
 import { paineisDaPagina } from "./infograficos-paineis";
 
 type Texto = {
@@ -28,7 +27,6 @@ type Camada = {
   box?: { cor?: string; borda?: string; traco?: number; raio?: number };
   media?: { url: string; x: number; y: number; w: number; h: number; r?: number; cor?: string; fx?: boolean; fy?: boolean };
   svg?: { view: string; paths: { d: string; fill: string; stroke?: string; weight?: number; transform?: string }[] };
-  vetor?: string;
 };
 
 type Pagina = {
@@ -39,7 +37,6 @@ type Pagina = {
 };
 
 const artePorEixo = paginas as Record<string, Pagina[]>;
-const vetoresPorCamada = graficos as Record<string, NonNullable<Camada["svg"]>>;
 const escala = (px: number) => `calc(var(--arte-unidade) * ${px})`;
 
 function TextoDaArte({ texto }: { texto: Texto[] }) {
@@ -89,8 +86,6 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                     item.y + item.h > painel.y && item.y < painel.y + painel.h;
                 if (!pertence) return null;
                 const { box, text, media, svg } = item;
-                const vetor = item.vetor ? vetoresPorCamada[item.vetor] : undefined;
-                const desenho = svg ?? vetor;
                 const filtro = `${id}-cor-${pagina}-${bloco}-${i}`;
                 return <div key={i} className={estilos.camada} style={{
                   left: escala(item.x - painel.x), top: escala(item.y - painel.y), width: escala(item.w),
@@ -101,8 +96,8 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                   borderRadius: box?.raio ? escala(box.raio) : undefined,
                 }} aria-hidden={text ? undefined : true}>
                   {text && <TextoDaArte texto={text} />}
-                  {desenho && <svg viewBox={desenho.view} preserveAspectRatio="none" className={estilos.vetor} focusable="false">
-                    {desenho.paths.map((p, j) => <path key={j} d={p.d} fill={p.fill}
+                  {svg && <svg viewBox={svg.view} preserveAspectRatio="none" className={estilos.vetor} focusable="false">
+                    {svg.paths.map((p, j) => <path key={j} d={p.d} fill={p.fill}
                       stroke={p.stroke} strokeWidth={p.weight} transform={p.transform} />)}
                   </svg>}
                   {media && <div className={estilos.recorte}>
