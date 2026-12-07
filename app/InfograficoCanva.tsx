@@ -45,8 +45,8 @@ function TextoDaArte({ texto }: { texto: Texto[] }) {
       const style: CSSProperties = {
         color: linha.c,
         fontSize: escala(linha.s),
-        fontWeight: linha.w,
-        lineHeight: linha.h,
+        fontWeight: texto.some(t => /\bfonte\s*:/i.test(t.t)) ? Math.max(700, linha.w) : linha.w,
+        lineHeight: Math.min(linha.h || 1.15, 1.25),
         letterSpacing: linha.k ? `${linha.k}em` : undefined,
         fontStyle: linha.i ? "italic" : undefined,
         textDecoration: linha.u ? "underline" : undefined,
