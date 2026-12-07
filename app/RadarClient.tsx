@@ -2271,10 +2271,6 @@ export default function RadarClient({
           </section>
 
           <section className="radar-overview" aria-label={`Painel de infográficos de ${tituloEixo(tema)}`}>
-            <div className="radar-overview-heading">
-              <h3>{tema === "Visão geral" ? "Panorama do Radar de Dados" : `Panorama de ${tema}`}</h3>
-              <p>Explore os indicadores, acompanhe os recortes disponíveis e consulte as fontes utilizadas.</p>
-            </div>
             <InfograficoCanva eixo={tema} titulo={tituloEixo(tema)} />
           </section>
 
