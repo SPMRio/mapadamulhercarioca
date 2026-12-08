@@ -1,6 +1,7 @@
 "use client";
 
 import InfograficoCanva from "./InfograficoCanva";
+import { TEXTOS_REVISAO } from "./textos-revisao-cards";
 import { regioes } from "./regioes-administrativas";
 
 import {
@@ -1733,10 +1734,79 @@ function formatarDadoIndicador(d: DadoEixo01): string {
 // O dicionário é a autoridade sobre o tipo da visualização principal.
 function tipoVisualizacaoDicionario(valor?:string):string{
   const t=(valor??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[\s-]+/g,"_");
+  if(["card","cards","card_numerico","cards_numericos","card_de_numero","cards_de_numeros"].includes(t))return "cards";
+  if(["texto","card_texto","cards_texto","card_de_texto","cards_de_texto","texto_card","textual"].includes(t))return "texto";
   if(["barras_verticais","barra_vertical","barras_vertical","vertical","colunas","coluna","grafico_de_barras_verticais"].includes(t))return "barras";
   if(["barras_horizontais","barra_horizontal","barras_horizontal","horizontal","grafico_de_barras_horizontais"].includes(t))return "barras_horizontais";
   return t;
 }
+// O catálogo continua prioritário, exceto pelas correções de tipo explicitamente
+// solicitadas na revisão editorial. Remover a exceção quando o dicionário for atualizado.
+function tipoIndicador(indicador:Indicador & {tipo_visualizacao?:string}):string{
+  const tipo=tipoVisualizacaoDicionario(indicador.tipo_visualizacao);
+  return TEXTOS_REVISAO[indicador.indicador_id]&&tipo!=="texto"&&tipo!=="cards"?"texto":tipo;
+}
+function ehCard(tipo:string):boolean{return tipo==="texto"||tipo==="cards";}
+function dadoNumericoCard(d:DadoEixo01):boolean{
+  return d.tipo_valor?.trim().toLowerCase()!=="texto"&&String(d.valor??"").trim()!==""&&Number.isFinite(Number(d.valor));
+}
+function conteudoCards(indicador:Indicador,dados:DadoEixo01[]){
+  const textos=dados.filter(d=>d.texto?.trim());
+  if(textos.length)return textos;
+  const revisao=TEXTOS_REVISAO[indicador.indicador_id];
+  if(!revisao)return [];
+  return [{id_indicador:indicador.indicador_id,periodo:"",territorio:"",categoria_recorte:"",serie_subrecorte:"",valor:"",publicar:"SIM",tipo_valor:"texto",texto:revisao.texto} as DadoEixo01];
+}
+function separarCardsTextuais(texto:string,id:string):{titulo:string;texto:string}[]{
+  const titulos=id==="8.7.2"?["Mulheres do Rio - Edição Estácio","Mulheres Bilíngues","Mulheres na Culinária","Mulheres Trans de Negócios","Mulheres.TECH","Elas na Indústria","Elas no Comércio","Migrantes e Refugiadas"]:id==="8.7.3"?["Bolsa Auxílio","Auxílio-Passagem"]:[];
+  if(!titulos.length)return [{titulo:"",texto}];
+  const partes:{titulo:string;texto:string}[]=[];
+  let atual={titulo:"",texto:""};
+  for(const linha of texto.split(/\r?\n/)){
+    const titulo=titulos.find(t=>linha.trim().startsWith(t+":"));
+    if(titulo){
+      if(atual.texto.trim())partes.push({...atual,texto:atual.texto.trim()});
+      atual={titulo,texto:linha.trim().slice(titulo.length+1).trim()};
+    }else atual.texto+=(atual.texto?"\n":"")+linha;
+  }
+  if(atual.texto.trim())partes.push({...atual,texto:atual.texto.trim()});
+  return partes;
+}
+function CardsIndicador({indicador,dados,tipo}:{indicador:Indicador;dados:DadoEixo01[];tipo:string}){
+  const registros=[...dados].sort((a,b)=>(a.ordem??0)-(b.ordem??0));
+  const textos=conteudoCards(indicador,registros);
+  const numeros=tipo==="cards"?registros.filter(dadoNumericoCard):[];
+  const vistos=new Set<string>();
+  const narrativas=textos.flatMap(d=>{
+    // A descrição de uma métrica já aparece no seu card numérico.
+    if(numeros.includes(d))return [];
+    const texto=d.texto?.trim()??"";
+    const chave=JSON.stringify([d.categoria_recorte,d.serie_subrecorte,d.periodo,d.territorio,texto]);
+    if(!texto||vistos.has(chave))return [];
+    vistos.add(chave);
+    return separarCardsTextuais(texto,indicador.indicador_id).map(parte=>({...parte,titulo:parte.titulo||d.categoria_recorte||d.serie_subrecorte||"",periodo:d.periodo,territorio:d.territorio}));
+  });
+  if(!narrativas.length&&!numeros.length)return <div className="radar-chart-empty"><p>Conteúdo ainda não disponível para este indicador.</p></div>;
+  const paragrafos=(t:string)=>t.trim().split(/\r?\n\s*\r?\n/).filter(p=>p.trim()).map((p,i)=><p key={i}>{p.trim()}</p>);
+  return <div className="radar-editorial-content">
+    {narrativas.length>0&&<div className={"radar-editorial-grid"+(narrativas.length===1?" is-single":"")}>
+      {narrativas.map((n,i)=><article className="radar-editorial-card" key={i}>
+        {(n.periodo||n.territorio)&&<span className="radar-editorial-meta">{[n.periodo?exibirPeriodo(n.periodo):"",n.territorio].filter(Boolean).join(" · ")}</span>}
+        {n.titulo&&<h4>{n.titulo}</h4>}
+        <div className="radar-editorial-paragraphs">{paragrafos(n.texto)}</div>
+      </article>)}
+    </div>}
+    {numeros.length>0&&<div className="radar-world-grid">
+      {numeros.map((d,i)=><article className="radar-world-card" key={i}>
+        {(d.periodo||d.territorio)&&<span className="radar-world-card-label">{[d.periodo?exibirPeriodo(d.periodo):"",d.territorio].filter(Boolean).join(" · ")}</span>}
+        <strong>{formatarDadoIndicador(d)}</strong>
+        <h4>{d.categoria_recorte||d.serie_subrecorte||d.metrica||"Total"}</h4>
+        {d.texto?.trim()&&<div className="radar-editorial-paragraphs">{paragrafos(d.texto)}</div>}
+      </article>)}
+    </div>}
+  </div>;
+}
+
 function orientacaoBarrasAnual(tipo:string):"vertical"|"horizontal"|null{
   if(["barras","barras_uf","barras_populacao"].includes(tipo))return "vertical";
   if(tipo==="barras_horizontais")return "horizontal";
@@ -1907,7 +1977,8 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   const [visao,setVisao]=useState<"atual"|"historico">("atual");
   const registrosOriginais=dados.filter(d=>d.id_indicador===indicador.indicador_id);
   const registros=aba==="grafico"?normalizarRotulosEtarios(registrosOriginais,indicador.titulo):registrosOriginais;
-  const tipo=tipoVisualizacaoDicionario(indicador.tipo_visualizacao);
+  const tipo=tipoIndicador(indicador);
+  if(aba==="grafico"&&ehCard(tipo))return <CardsIndicador indicador={indicador} dados={registrosOriginais} tipo={tipo}/>;
   const historicoOriginal=registros.filter(d=>d.tipo_valor!=="texto" && String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)) && d.periodo.trim());
   const patrulha=aba==="grafico"&&indicador.indicador_id==="2.5.6"?prepararPatrulhaPorZona(historicoOriginal):null;
   const registrosPrincipal=patrulha?patrulha.zonas:registros;
@@ -2216,36 +2287,12 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const [fatiaAtiva, setFatiaAtiva] = useState<number | null>(null);
   const registros = dados.filter(d => d.id_indicador === indicador.indicador_id);
   const validos = registros.filter(d => String(d.valor).trim() !== "" && Number.isFinite(Number(d.valor)));
-  const tipo = tipoVisualizacaoDicionario(indicador.tipo_visualizacao);
+  const tipo = tipoIndicador(indicador);
   const fmt = formatarDadoIndicador;
   if (aba==="grafico" && (["mapa","mapa_ra"].includes(tipo) || (!tipo && possuiTerritoriosRA(validos)))) return <MapasRegioesAdministrativas dados={validos} formatar={fmt} />;
   if (tipo === "tabela") return <TabelaIndicador dados={registros} formatar={fmt} />;
-  if (tipo === "texto" && aba === "grafico") return (
-    <div className="radar-world-grid">
-      {registros.filter(d => d.texto?.trim()).map((d, i) => (
-        <article className="radar-world-card" key={i}>
-          <span className="radar-world-card-label">{[d.periodo, d.territorio].filter(Boolean).join(" · ")}</span>
-          <h4>{d.categoria_recorte || "Informação"}</h4>
-          <p>{d.texto}</p>
-        </article>
-      ))}
-    </div>
-  );
-  if (!validos.length && tipo !== "texto") return <div className="radar-chart-empty"><p>Dados ainda não disponíveis.</p></div>;
-  if (tipo === "cards" && aba === "grafico") return (
-    <>
-      <div className="radar-world-grid">
-        {[...validos].sort((a,b) => (a.ordem ?? 0) - (b.ordem ?? 0)).map((d,i) => (
-          <article className="radar-world-card" key={`${d.categoria_recorte}-${i}`}>
-            <span className="radar-world-card-label">{d.periodo} · {d.territorio}</span>
-            <strong>{fmt(d)}</strong>
-            <h4>{d.categoria_recorte}</h4>
-            <p>{d.texto}</p>
-          </article>
-        ))}
-      </div>
-    </>
-  );
+  if(ehCard(tipo)&&aba==="grafico")return <CardsIndicador indicador={indicador} dados={registros} tipo={tipo}/>;
+  if (!validos.length) return <div className="radar-chart-empty"><p>Dados ainda não disponíveis.</p></div>;
   // Pizza genérica: usa categorias reais, independentemente de sexo.
   // Nunca acrescenta linhas de total como uma fatia adicional.
   if (tipo === "pizza" && aba === "grafico") {
@@ -2679,6 +2726,10 @@ export default function RadarClient({
     ).sort((a, b) => a.indicador_id.localeCompare(b.indicador_id, "pt-BR", { numeric: true, sensitivity: "base" })), [indicadores, tema],
   );
   const selecionado = indicadoresDoTema.find(item => item.indicador_id === indicadorId);
+  const tipoSelecionado=selecionado?tipoIndicador(selecionado):"";
+  const cardSelecionado=ehCard(tipoSelecionado);
+  const cardTemNumeros=cardSelecionado&&dadosEixo01.some(d=>d.id_indicador===selecionado?.indicador_id&&dadoNumericoCard(d));
+  const exibirAbas=tipoSelecionado!=="tabela"&&(!cardSelecionado||cardTemNumeros);
 
   const indicadoresCatalogo = useMemo(() => {
     const normalizar = (valor: string) => valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
@@ -2932,13 +2983,13 @@ export default function RadarClient({
                       })()}
                     </div>
                     <div id="radar-periodo-tags" style={{display:"flex",alignItems:"center",marginTop:8}} />
-                    {selecionado.tipo_visualizacao?.trim().toLowerCase() !== "tabela" && <div className="radar-indicator-tabs" role="tablist" aria-label="Visualização dos dados">
+                    {exibirAbas && <div className="radar-indicator-tabs" role="tablist" aria-label="Visualização dos dados">
                       <button type="button" role="tab" id="indicador-aba-grafico" aria-controls="indicador-conteudo" aria-selected={abaVisualizacao === "grafico"}
-                        className={abaVisualizacao === "grafico" ? "active" : ""} onClick={() => setAbaVisualizacao("grafico")}>Gráfico</button>
+                        className={abaVisualizacao === "grafico" ? "active" : ""} onClick={() => setAbaVisualizacao("grafico")}>{cardSelecionado?"Cards":"Gráfico"}</button>
                       <button type="button" role="tab" id="indicador-aba-tabela" aria-controls="indicador-conteudo" aria-selected={abaVisualizacao === "tabela"}
                         className={abaVisualizacao === "tabela" ? "active" : ""} onClick={() => setAbaVisualizacao("tabela")}>Tabela</button>
                     </div>}
-                    <div className="radar-indicator-preview" id="indicador-conteudo" role={selecionado.tipo_visualizacao?.trim().toLowerCase() === "tabela" ? undefined : "tabpanel"} aria-labelledby={selecionado.tipo_visualizacao?.trim().toLowerCase() === "tabela" ? undefined : abaVisualizacao === "grafico" ? "indicador-aba-grafico" : "indicador-aba-tabela"} key={`${selecionado.indicador_id}-${abaVisualizacao}`}>
+                    <div className="radar-indicator-preview" id="indicador-conteudo" role={exibirAbas?"tabpanel":undefined} aria-labelledby={exibirAbas?(abaVisualizacao==="grafico"?"indicador-aba-grafico":"indicador-aba-tabela"):undefined} key={`${selecionado.indicador_id}-${abaVisualizacao}`}>
                       {(abaVisualizacao === "tabela" || selecionado.tipo_visualizacao?.trim().toLowerCase() === "tabela") && (
                         <div className="radar-table-update">
                           <strong>Última atualização:</strong>{" "}
@@ -2947,7 +2998,7 @@ export default function RadarClient({
                             : "Ainda não registrada"}
                         </div>
                       )}
-                      {dadosEixo01.some(d => d.id_indicador === selecionado.indicador_id) ? (
+                      {(cardSelecionado||dadosEixo01.some(d => d.id_indicador === selecionado.indicador_id)) ? (
                         <VisualizacaoComPeriodo indicador={selecionado} dados={dadosEixo01} aba={abaVisualizacao} indicadores={indicadores} />
                       ) : (
                         <div className="radar-chart-empty" role="status">
