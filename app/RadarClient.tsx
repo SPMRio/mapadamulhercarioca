@@ -1950,7 +1950,10 @@ function prepararComparacaoAnual(dados:DadoEixo01[]){
     if(!paineis.has(chavePainel))paineis.set(chavePainel,{nome:nomePainel,grupos:new Map()});
     const grupos=paineis.get(chavePainel)!.grupos;
     const chaveGrupo=JSON.stringify([d.territorio.trim(),d.categoria_recorte.trim(),d.serie_subrecorte.trim()]);
-    const nome=[d.territorio.trim(),d.categoria_recorte.trim(),d.serie_subrecorte.trim()].filter((v,i,arr)=>!!v&&arr.indexOf(v)===i).join(" · ")||"Total";
+    const rotulos=d.id_indicador==="2.6.6"
+      ? [d.territorio.trim(),d.serie_subrecorte.trim(),d.categoria_recorte.trim()]
+      : [d.territorio.trim(),d.categoria_recorte.trim(),d.serie_subrecorte.trim()];
+    const nome=rotulos.filter((v,i,arr)=>!!v&&arr.indexOf(v)===i).join(" · ")||"Total";
     if(!grupos.has(chaveGrupo))grupos.set(chaveGrupo,{nome,periodos:new Map()});
     const periodos=grupos.get(chaveGrupo)!.periodos;
     const periodo=d.periodo.trim();
