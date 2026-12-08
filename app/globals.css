@@ -733,3 +733,125 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 .radar-annual-chart .radar-horizontal-axis{margin-bottom:0}
 .radar-view-legend.radar-legend-compact{font-size:11px;gap:8px 12px;margin-bottom:14px}
 @media(max-width:560px){.radar-annual-chart .radar-horizontal-meta strong{font-size:12px;white-space:normal;text-align:right}}
+
+.theme-select,
+.radar-svg-hint {
+  display: none;
+}
+
+.radar-mapa-tooltip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 12px));
+  z-index: 10;
+  pointer-events: none;
+  background: #fff;
+  border: 1px solid #e2d7ed;
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 6px 22px #17365a26;
+  min-width: 130px;
+  text-align: center;
+  color: #17365a;
+}
+
+.radar-mapa-instrucao {
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  main > .dashboard > .sidebar {
+    overflow: visible;
+  }
+
+  main > .dashboard > .sidebar > p,
+  main > .dashboard > .sidebar .theme-list {
+    display: none;
+  }
+
+  .theme-select {
+    display: grid;
+    gap: 8px;
+  }
+
+  .theme-select label {
+    font-weight: 900;
+  }
+
+  .theme-select select {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #c488f4;
+    border-radius: 8px;
+    background: #fff;
+    color: #32104f;
+    font: inherit;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 680px) {
+  .radar-svg-hint {
+    display: block;
+    margin: 8px 0;
+    color: #52627b;
+    font-size: 12px;
+  }
+
+  .radar-svg-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-color: #b79ad3 #f4edf8;
+  }
+
+  .radar-svg-scroll > svg {
+    min-width: 640px;
+  }
+
+  .radar-indicator-select .radar-select-trigger {
+    min-height: 44px;
+  }
+
+  .radar-select-trigger span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .radar-indicator-tabs button,
+  .radar-period-mode button {
+    min-height: 44px;
+  }
+
+  .radar-history-filter select,
+  .radar-select-search input,
+  .catalogo-search input,
+  .catalogo-eixo-label select,
+  #radar-periodo-principal {
+    font-size: 16px !important;
+  }
+
+  .catalogo-close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 480px) {
+  .catalogo-modal {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .catalogo-results {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+@media (pointer: coarse) {
+  .radar-mapa-tooltip {
+    position: static;
+    transform: none;
+    margin-top: 8px;
+  }
+}

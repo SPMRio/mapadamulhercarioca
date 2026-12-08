@@ -1555,6 +1555,15 @@ function FaixaTooltipHistorico({periodo,x,esquerda,direita,topo,itens}:{periodo:
     </div>,document.body)}
   </>;
 }
+function GraficoComRolagem({ children, rotulo }: { children: ReactNode; rotulo: string }) {
+  return <>
+    <p className="radar-svg-hint">Deslize para ver o gráfico completo.</p>
+    <div className="radar-svg-scroll" role="region" aria-label={rotulo} tabIndex={0}>
+      {children}
+    </div>
+  </>;
+}
+
 function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=false,temTotal=true,compacto=false,individualInicial=false,avisarTotal=true}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string;comparativoRaca?:boolean;principal?:boolean;temTotal?:boolean;compacto?:boolean;individualInicial?:boolean;avisarTotal?:boolean}) {
   const [chaveAtiva,setChaveAtiva] = useState<string|null>(null);
   const series = Array.from(dados.reduce((grupos,d) => {
@@ -1616,29 +1625,31 @@ function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=fals
         <div className="radar-view-legend" style={{display:"flex",flexWrap:"wrap",gap:12}}>
           {grupo.map(s=>principal?<span key={s.chave} className="radar-grouped-legend"><i aria-hidden="true" style={{background:cor(s.chave)}}/>{s.nome}</span>:<button type="button" key={s.chave} onClick={()=>setChaveAtiva(escolhida?"":s.chave)} style={{display:"inline-flex",alignItems:"center",gap:6,border:0,background:"transparent",color:"inherit",cursor:"pointer",font:"inherit"}} title={escolhida?"Mostrar todos os recortes":"Ver recorte individual"}><i aria-hidden="true" style={{width:10,height:10,borderRadius:"50%",background:cor(s.chave)}}/>{s.nome}</button>)}
         </div>
-        <svg viewBox="0 0 900 335" role="group" aria-label={escolhida?"Evolução histórica: "+escolhida.nome:"Evolução histórica dos recortes"} preserveAspectRatio="xMidYMid meet">
-          {marcas.map((v,i)=><g key={i}><line x1="78" x2="826" y1={y(v)} y2={y(v)} stroke="#e8dfee" strokeWidth="1.5"/><text x="68" y={y(v)+4} textAnchor="end" fontSize="12" fill="#52627b">{numeroEixo(v)}</text></g>)}
-          {periodos.map((p,i)=>(i%intervalo===0||i===periodos.length-1)&&<text key={p} x={x(i)} y="307" textAnchor="middle" fontSize="12" fill="#293b60">{exibirPeriodo(p)}</text>)}
-          {grupo.map(s=>{
-            const porPeriodo=new Map(s.valores.map(d=>[d.periodo.trim(),d]));
-            const trechos:string[][]=[];let atual:string[]=[];
-            periodos.forEach((p,i)=>{const d=porPeriodo.get(p);if(d)atual.push(x(i)+","+y(valorExibicao(d)));else if(atual.length){trechos.push(atual);atual=[];}});
-            if(atual.length)trechos.push(atual);
-            return <g key={s.chave}>
-              {trechos.filter(t=>t.length>1).map((t,i)=><polyline key={i} points={t.join(" ")} fill="none" stroke={cor(s.chave)} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}
-              {s.valores.map(d=><circle key={d.periodo} cx={x(periodos.indexOf(d.periodo.trim()))} cy={y(valorExibicao(d))} r="5" fill={cor(s.chave)} stroke="#fff" strokeWidth="1.5" aria-hidden="true"/>)}
-            </g>;
-          })}
-          {periodos.map((p,i)=>{
-            const itens=grupo.flatMap(serie=>{
-              const d=serie.valores.find(d=>d.periodo.trim()===p);
-              return d?[{serie:serie.nome,cor:cor(serie.chave),periodo:exibirPeriodo(p),valor:formatar(d),y:y(valorExibicao(d))}]:[];
-            });
-            const esquerda=i===0?65:(x(i-1)+x(i))/2;
-            const direita=i===periodos.length-1?839:(x(i)+x(i+1))/2;
-            return <FaixaTooltipHistorico key={p} periodo={p} x={x(i)} esquerda={esquerda} direita={direita} topo={Math.min(272,...itens.map(item=>item.y))} itens={itens}/>;
-          })}
-        </svg>
+        <GraficoComRolagem rotulo="Gráfico da evolução histórica">
+          <svg viewBox="0 0 900 335" role="group" aria-label={escolhida?"Evolução histórica: "+escolhida.nome:"Evolução histórica dos recortes"} preserveAspectRatio="xMidYMid meet">
+            {marcas.map((v,i)=><g key={i}><line x1="78" x2="826" y1={y(v)} y2={y(v)} stroke="#e8dfee" strokeWidth="1.5"/><text x="68" y={y(v)+4} textAnchor="end" fontSize="12" fill="#52627b">{numeroEixo(v)}</text></g>)}
+            {periodos.map((p,i)=>(i%intervalo===0||i===periodos.length-1)&&<text key={p} x={x(i)} y="307" textAnchor="middle" fontSize="12" fill="#293b60">{exibirPeriodo(p)}</text>)}
+            {grupo.map(s=>{
+              const porPeriodo=new Map(s.valores.map(d=>[d.periodo.trim(),d]));
+              const trechos:string[][]=[];let atual:string[]=[];
+              periodos.forEach((p,i)=>{const d=porPeriodo.get(p);if(d)atual.push(x(i)+","+y(valorExibicao(d)));else if(atual.length){trechos.push(atual);atual=[];}});
+              if(atual.length)trechos.push(atual);
+              return <g key={s.chave}>
+                {trechos.filter(t=>t.length>1).map((t,i)=><polyline key={i} points={t.join(" ")} fill="none" stroke={cor(s.chave)} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}
+                {s.valores.map(d=><circle key={d.periodo} cx={x(periodos.indexOf(d.periodo.trim()))} cy={y(valorExibicao(d))} r="5" fill={cor(s.chave)} stroke="#fff" strokeWidth="1.5" aria-hidden="true"/>)}
+              </g>;
+            })}
+            {periodos.map((p,i)=>{
+              const itens=grupo.flatMap(serie=>{
+                const d=serie.valores.find(d=>d.periodo.trim()===p);
+                return d?[{serie:serie.nome,cor:cor(serie.chave),periodo:exibirPeriodo(p),valor:formatar(d),y:y(valorExibicao(d))}]:[];
+              });
+              const esquerda=i===0?65:(x(i-1)+x(i))/2;
+              const direita=i===periodos.length-1?839:(x(i)+x(i+1))/2;
+              return <FaixaTooltipHistorico key={p} periodo={p} x={x(i)} esquerda={esquerda} direita={direita} topo={Math.min(272,...itens.map(item=>item.y))} itens={itens}/>;
+            })}
+          </svg>
+        </GraficoComRolagem>
       </div>;
     })}
     {escolhida&&<div className="radar-history-values" aria-label="Valores da série histórica">
@@ -1922,14 +1933,14 @@ function MapaRegioesAdministrativas({dados,formatar,recorte,titulo}:{
       {regioes.map(([id,nome,path])=>{const d=unicos.get(id);return <path key={id} d={path} fill={cor(d)} fillRule="evenodd" stroke={ativa===id?"#17365a":"#fff"} strokeWidth={ativa===id?2.2:0.8} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" tabIndex={0} role="button" aria-label={nome+": "+(d?formatar(d):"Sem dados")} style={{cursor:"pointer",outline:"none",transition:"stroke .12s,fill .12s"}} onMouseEnter={e=>mostrar(id,e.currentTarget,e.clientX,e.clientY)} onMouseMove={e=>mostrar(id,e.currentTarget,e.clientX,e.clientY)} onMouseLeave={()=>{setAtiva(null);setTooltip(null);}} onFocus={e=>mostrar(id,e.currentTarget)} onBlur={()=>{setAtiva(null);setTooltip(null);}} onClick={e=>mostrar(id,e.currentTarget)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();mostrar(id,e.currentTarget);}if(e.key==="Escape"){setAtiva(null);setTooltip(null);}}}/>;})}
       {ativa!==null&&<path d={regioes.find(([id])=>id===ativa)?.[2]} fill="none" stroke="#17365a" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" pointerEvents="none"/>}
     </svg>
-    {tooltip&&regiao&&<div role="status" style={{position:"absolute",left:`clamp(95px, ${tooltip.x}px, calc(100% - 95px))`,top:tooltip.y,transform:"translate(-50%, calc(-100% - 12px))",zIndex:10,pointerEvents:"none",background:"#fff",border:"1px solid #e2d7ed",borderRadius:12,padding:"10px 14px",boxShadow:"0 6px 22px #17365a26",minWidth:130,textAlign:"center",color:"#17365a"}}><strong style={{display:"block",fontSize:13}}>{regiao[1]}</strong><span style={{display:"block",marginTop:4,fontSize:14,fontWeight:700,color:"#6D2DAD"}}>{dadoAtivo?formatar(dadoAtivo):"Sem dados"}</span></div>}
+    {tooltip&&regiao&&<div className="radar-mapa-tooltip" role="status" style={{left:`clamp(95px, ${tooltip.x}px, calc(100% - 95px))`,top:tooltip.y}}><strong style={{display:"block",fontSize:13}}>{regiao[1]}</strong><span style={{display:"block",marginTop:4,fontSize:14,fontWeight:700,color:"#6D2DAD"}}>{dadoAtivo?formatar(dadoAtivo):"Sem dados"}</span></div>}
     </div>
     {semTerritorio.length>0&&<aside style={{flex:"0 1 210px",padding:16,border:"1px solid #e2d7ed",borderRadius:16,background:"#f9f7fc",color:"#17365a"}}><strong style={{fontSize:13}}>Território não preenchido</strong>{semTerritorio.map((d,i)=><div key={i} style={{marginTop:8}}><strong style={{fontSize:24,color:"#6D2DAD"}}>{formatar(d)}</strong>{semTerritorio.length>1&&<small style={{display:"block"}}>{[d.serie_subrecorte,d.metrica].filter(Boolean).join(" · ")}</small>}</div>)}<small style={{display:"block",marginTop:8}}>Registros sem identificação da região administrativa.</small></aside>}
     </div>
     <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:14}}>
       <small>{fmtNumero(min)}</small><div style={{display:"flex",width:160,height:12,borderRadius:6,overflow:"hidden"}}>{paleta.map(c=><span key={c} style={{background:c,flex:1}}/>)}</div><small>{fmtNumero(max)}</small><span style={{width:12,height:12,background:"#e2e5e9",marginLeft:12}}/><small>Sem dados</small>
     </div>
-    <p style={{marginTop:12}}>Passe o cursor sobre uma região para consultar o valor.</p>
+    <p className="radar-mapa-instrucao">Selecione uma região para consultar o valor.</p>
     <small>{unicos.size} de {regioes.length} regiões com valores únicos no recorte. Limites simplificados para visualização.</small>
     {porRa.size!==unicos.size&&<p>Algumas regiões possuem mais de um registro no mesmo recorte e não foram agregadas automaticamente.</p>}
     {outros.length>0&&<div style={{marginTop:12}}><strong>Outros registros sem localização no mapa</strong>{outros.map((d,i)=><div key={i}>{d.categoria_recorte||d.territorio} · {formatar(d)}</div>)}</div>}
@@ -2033,21 +2044,23 @@ function GraficoColunasPorIdade({dados,formatar}:{dados:DadoEixo01[];formatar:(d
   },[ativa,dados]);
   return <div style={{padding:20}}>
     <div className="radar-view-legend">{nomes.map((n,i)=><span className="radar-grouped-legend" key={series[i]}><i style={{background:cores[i]}} aria-hidden="true"/>{n}</span>)}</div>
-    <svg ref={svgRef} viewBox="0 0 900 375" style={{width:"100%",display:"block"}} role="group" aria-label="Distribuição por idade">
-      {marcas.map(v=><g key={v}><line x1="82" x2="822" y1={y(v)} y2={y(v)} stroke="#e8e0ec"/><text x="72" y={y(v)+4} textAnchor="end" fontSize="12" fill="#53657c">{fmt(v)}</text></g>)}
-      {grupos.map(g=><g key={g.categoria} data-age-index={g.j} role="img" tabIndex={g.itens.length?0:undefined}
-        aria-label={[g.categoria,...g.itens.map(item=>item.serie+", "+item.periodo+": "+item.valor)].join("; ")}
-        className={`radar-age-category${ativa===g.categoria?" is-tooltip-active":""}`}
-        onPointerEnter={()=>{setHover(g.categoria);}}
-        onPointerLeave={()=>setHover(null)}
-        onFocus={()=>setFoco(g.categoria)} onBlur={()=>setFoco(null)}
-        onClick={()=>{setHover(g.categoria);}}
-        onKeyDown={e=>{if(e.key==="Escape"){setHover(null);setFoco(null);}}}>
-        <rect x={82+g.j*larguraGrupo} y="50" width={larguraGrupo} height="312" fill="transparent" pointerEvents="all"/>
-        {g.itens.map(item=><rect className="radar-age-bar" key={item.chave} x={x(g.j)+(item.i-series.length/2)*largura+1} y={Math.min(y(item.numero),y(0))} width={Math.max(1,largura-2)} height={Math.abs(y(item.numero)-y(0))} rx="3" fill={item.cor}/>)}
-        <text x={x(g.j)} y="350" textAnchor="middle" fontSize="12" fill="#53657c">{g.categoria}</text>
-      </g>)}
-    </svg>
+    <GraficoComRolagem rotulo="Gráfico de distribuição por idade">
+      <svg ref={svgRef} viewBox="0 0 900 375" style={{width:"100%",display:"block"}} role="group" aria-label="Distribuição por idade">
+        {marcas.map(v=><g key={v}><line x1="82" x2="822" y1={y(v)} y2={y(v)} stroke="#e8e0ec"/><text x="72" y={y(v)+4} textAnchor="end" fontSize="12" fill="#53657c">{fmt(v)}</text></g>)}
+        {grupos.map(g=><g key={g.categoria} data-age-index={g.j} role="img" tabIndex={g.itens.length?0:undefined}
+          aria-label={[g.categoria,...g.itens.map(item=>item.serie+", "+item.periodo+": "+item.valor)].join("; ")}
+          className={`radar-age-category${ativa===g.categoria?" is-tooltip-active":""}`}
+          onPointerEnter={()=>{setHover(g.categoria);}}
+          onPointerLeave={()=>setHover(null)}
+          onFocus={()=>setFoco(g.categoria)} onBlur={()=>setFoco(null)}
+          onClick={()=>{setHover(g.categoria);}}
+          onKeyDown={e=>{if(e.key==="Escape"){setHover(null);setFoco(null);}}}>
+          <rect x={82+g.j*larguraGrupo} y="50" width={larguraGrupo} height="312" fill="transparent" pointerEvents="all"/>
+          {g.itens.map(item=><rect className="radar-age-bar" key={item.chave} x={x(g.j)+(item.i-series.length/2)*largura+1} y={Math.min(y(item.numero),y(0))} width={Math.max(1,largura-2)} height={Math.abs(y(item.numero)-y(0))} rx="3" fill={item.cor}/>)}
+          <text x={x(g.j)} y="350" textAnchor="middle" fontSize="12" fill="#53657c">{g.categoria}</text>
+        </g>)}
+      </svg>
+    </GraficoComRolagem>
     {grupoAtivo&&createPortal(
       <div ref={caixa} className="radar-category-tooltip" role="tooltip" style={{left:posicao?.x??-9999,top:posicao?.y??-9999,visibility:posicao?"visible":"hidden"}}>
         <div className="radar-category-tooltip-heading">
@@ -2523,6 +2536,7 @@ export default function RadarClient({
   const [buscaCatalogo, setBuscaCatalogo] = useState("");
   const [eixoCatalogo, setEixoCatalogo] = useState("todos");
   const buscaCatalogoRef = useRef<HTMLInputElement>(null);
+  const fecharCatalogoRef = useRef<HTMLButtonElement>(null);
   const abrirCatalogoRef = useRef<HTMLButtonElement>(null);
   const seletorRef = useRef<HTMLDivElement>(null);
   const gatilhoRef = useRef<HTMLButtonElement>(null);
@@ -2552,7 +2566,11 @@ export default function RadarClient({
     if (!catalogoAberto) return;
     const anterior = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    buscaCatalogoRef.current?.focus({preventScroll:true});
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      fecharCatalogoRef.current?.focus({ preventScroll: true });
+    } else {
+      buscaCatalogoRef.current?.focus({ preventScroll: true });
+    }
     const fecharEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setCatalogoAberto(false);
     };
@@ -2611,8 +2629,11 @@ export default function RadarClient({
     const reposicionar = () => {
       const retangulo = gatilhoRef.current?.getBoundingClientRect();
       if (!retangulo) return;
-      const espacoAcima = retangulo.top - 12;
-      const espacoAbaixo = window.innerHeight - retangulo.bottom - 12;
+      const viewport = window.visualViewport;
+      const topo = viewport?.offsetTop ?? 0;
+      const base = topo + (viewport?.height ?? window.innerHeight);
+      const espacoAcima = retangulo.top - topo - 12;
+      const espacoAbaixo = base - retangulo.bottom - 12;
       const acima = espacoAcima >= 220 || espacoAcima >= espacoAbaixo;
       setAbrirMenuAcima(acima);
       setAlturaMenu(Math.max(100, Math.min(390, acima ? espacoAcima : espacoAbaixo)));
@@ -2620,13 +2641,19 @@ export default function RadarClient({
     reposicionar();
     window.addEventListener("resize", reposicionar);
     window.addEventListener("scroll", reposicionar, true);
+    window.visualViewport?.addEventListener("resize", reposicionar);
+    window.visualViewport?.addEventListener("scroll", reposicionar);
     return () => {
       window.removeEventListener("resize", reposicionar);
       window.removeEventListener("scroll", reposicionar, true);
+      window.visualViewport?.removeEventListener("resize", reposicionar);
+      window.visualViewport?.removeEventListener("scroll", reposicionar);
     };
   }, [seletorAberto]);
   useEffect(() => {
-    if (seletorAberto) buscaRef.current?.focus({ preventScroll: true });
+    if (seletorAberto && !window.matchMedia("(pointer: coarse)").matches) {
+      buscaRef.current?.focus({ preventScroll: true });
+    }
   }, [seletorAberto]);
   function selecionarTema(novoTema: string) {
     setTema(novoTema);
@@ -2656,6 +2683,14 @@ export default function RadarClient({
       <section className="dashboard" id="dados">
         <aside className="sidebar">
           <p>Eixos Temáticos</p>
+          <div className="theme-select">
+            <label htmlFor="radar-eixo">Eixo temático</label>
+            <select id="radar-eixo" value={tema} onChange={event => selecionarTema(event.target.value)}>
+              {temas.map((item, index) => (
+                <option value={item} key={item}>{String(index + 1).padStart(2, "0")}. {tituloEixo(item)}</option>
+              ))}
+            </select>
+          </div>
           <div className="theme-list">
             {temas.map((item, index) => (
               <button type="button" className={tema === item ? "active" : ""}
@@ -2832,7 +2867,7 @@ export default function RadarClient({
                 <h2 id="catalogo-titulo">Todos os indicadores</h2>
                 <p>Encontre um indicador em qualquer eixo e abra diretamente sua visualização.</p>
               </div>
-              <button type="button" className="catalogo-close" aria-label="Fechar todos os indicadores" onClick={() => setCatalogoAberto(false)}>×</button>
+              <button type="button" className="catalogo-close" ref={fecharCatalogoRef} aria-label="Fechar todos os indicadores" onClick={() => setCatalogoAberto(false)}>×</button>
             </div>
             <div className="catalogo-controls">
               <label className="catalogo-search">
