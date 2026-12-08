@@ -1746,15 +1746,20 @@ function ComparacaoAnual({dados,titulo}:{dados:DadoEixo01[];titulo:string}){
   const cores=coresPorCategoria(periodos);
   const cor=(p:string)=>cores[periodos.indexOf(p)]??"#6D2DAD";
   if(!paineis.length)return <p className="radar-history-empty">Não há dados numéricos publicados para este indicador.</p>;
-  return <div className="radar-horizontal-chart" role="region" aria-label={titulo}>
+  return <div className="radar-horizontal-chart radar-annual-chart" role="region" aria-label={titulo}>
     <div className="radar-view-legend">{periodos.map(p=><span key={p} className="radar-grouped-legend"><i style={{background:cor(p)}} aria-hidden="true"/>{exibirPeriodo(p)}</span>)}</div>
     {paineis.map((painel,i)=>{
       const grupos=[...painel.grupos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
       const linhas=grupos.flatMap(g=>[...g.periodos.values()]);
       const max=Math.max(1,...linhas.map(d=>Math.abs(valorExibicao(d))));
-      const teto=passoEixo(max)*4;
+      const bruto=max/4;
+      const potencia=10**Math.floor(Math.log10(bruto));
+      const normalizado=bruto/potencia;
+      const passo=(normalizado<=1?1:normalizado<=2?2:normalizado<=5?5:10)*potencia;
+      const teto=Math.max(max,passo*4);
       return <section key={i} className="radar-annual-panel">
         {paineis.length>1&&<strong>{painel.nome||"Valores"}</strong>}
+        <div className="radar-horizontal-axis" aria-hidden="true">{[0,1,2,3,4].map(t=><span key={t}>{(teto*t/4).toLocaleString("pt-BR",{maximumFractionDigits:2})}{linhas.length>0&&linhas.every(ehPercentual)?"%":""}</span>)}</div>
         {grupos.map((g,j)=><section className="radar-annual-group" key={j}>
           {grupos.length>1&&<h4>{g.nome}</h4>}
           {periodos.map(p=>{
@@ -1763,7 +1768,7 @@ function ComparacaoAnual({dados,titulo}:{dados:DadoEixo01[];titulo:string}){
               <div className="radar-horizontal-meta"><span>{exibirPeriodo(p)}</span><strong>{d?formatarDadoIndicador(d):"Sem dado publicado"}</strong></div>
               <div className="radar-horizontal-track">
                 {[0,1,2,3,4].map(t=><i key={t} className="radar-horizontal-gridline" style={{left:`${t*25}%`}}/>)}
-                {d&&<BarraComTooltip className="radar-horizontal-bar" style={{width:`${Math.abs(valorExibicao(d))/teto*100}%`,backgroundColor:cor(p)}} cor={cor(p)} serie={exibirPeriodo(p)} categoria={g.nome} valor={formatarDadoIndicador(d)} ariaLabel={g.nome+", "+exibirPeriodo(p)+": "+formatarDadoIndicador(d)}/>}
+                {d&&<BarraComTooltip className="radar-horizontal-bar" style={{width:`${Math.abs(valorExibicao(d))/teto*100}%`,backgroundColor:cor(p),minWidth:valorExibicao(d)===0?0:undefined}} cor={cor(p)} serie={exibirPeriodo(p)} categoria={g.nome} valor={formatarDadoIndicador(d)} ariaLabel={g.nome+", "+exibirPeriodo(p)+": "+formatarDadoIndicador(d)}/>}
               </div>
             </div>;
           })}
@@ -2353,7 +2358,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
         {metricasUF.map(m => <button type="button" key={m} className={metricaUFAtual === m ? "active" : ""} onClick={() => setMetricaUF(m)}>{m}</button>)}
         <button type="button" onClick={() => setOrdem(v => v === "maior" ? "menor" : "maior")}>Ordenar: {ordem === "maior" ? "maiores" : "menores"}</button>
       </div>}
-      {serieX && aba === "grafico" && !graficoIdades && <div className="radar-view-legend">
+      {serieX && aba === "grafico" && !graficoIdades && <div className={`radar-view-legend${indicador.indicador_id==="8.4.3"?" radar-legend-compact":""}`}>
         {seriesLinha.map((serie, i) => {
           const cor = coresLinhas[i];
           return <span key={serie} style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
