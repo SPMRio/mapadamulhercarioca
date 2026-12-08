@@ -438,3 +438,5 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
     })}
   </div>;
 }
+
+// Nova tentativa de publicação das correções acumuladas de 08/12/2026.
