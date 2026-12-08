@@ -678,7 +678,7 @@ function GraficoRendimento({ dados, aba }: { dados: DadoEixo01[]; aba: "grafico"
       </>}
       {aba === "tabela" && <div className="radar-data-table-wrap radar-table-standalone">
         <table>
-          <thead><tr><th>Trimestre</th><th>Mulheres</th><th>Homens</th></tr></thead>
+          <thead><tr><th>Trimestre</th>{series.map(serie=><th key={serie.nome}>{serie.nome}</th>)}</tr></thead>
           <tbody>{periodos.map(periodo => <tr key={periodo}>
             <td>{exibirPeriodo(periodo)}</td>
             {series.map(serie => {
@@ -1664,38 +1664,78 @@ function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=fals
   </div>;
 }
 
+// Células numéricas e rótulos de linha são dimensões distintas.
+function numeroCelulaTabela(d:DadoEixo01):boolean{
+  return d.tipo_valor?.trim().toLowerCase()!=="texto"&&String(d.valor??"").trim()!==""&&Number.isFinite(Number(d.valor));
+}
+function valorCelulaTabela(d:DadoEixo01,formatar:(d:DadoEixo01)=>string,usarCategoria=true):string{
+  if(numeroCelulaTabela(d))return formatar(d);
+  const texto=d.texto?.trim();
+  if(texto)return texto;
+  return usarCategoria&&(!d.tipo_valor?.trim()||d.tipo_valor.trim().toLowerCase()==="texto")?d.categoria_recorte.trim():"";
+}
+function montarTabelaIndicador(dados:DadoEixo01[],formatar:(d:DadoEixo01)=>string){
+  const validos=dados.filter(d=>Number.isSafeInteger(d.linha_tabela)&&Number(d.linha_tabela)>0&&Number.isSafeInteger(d.coluna_tabela)&&Number(d.coluna_tabela)>0);
+  const colunas=new Map<number,string>();
+  const grupos=new Map<string,{periodo:string;territorio:string;linha:number;celulas:Map<number,DadoEixo01>}>();
+  let conflito=validos.length!==dados.length;
+  for(const d of validos){
+    const coluna=Number(d.coluna_tabela),linha=Number(d.linha_tabela),nome=d.serie_subrecorte.trim();
+    if(!nome||(colunas.has(coluna)&&colunas.get(coluna)!==nome))conflito=true;
+    colunas.set(coluna,nome);
+    const chave=JSON.stringify([d.periodo,d.territorio,linha]);
+    if(!grupos.has(chave))grupos.set(chave,{periodo:d.periodo,territorio:d.territorio,linha,celulas:new Map()});
+    const celulas=grupos.get(chave)!.celulas;
+    if(celulas.has(coluna))conflito=true;
+    celulas.set(coluna,d);
+  }
+  const gruposOrdenados=[...grupos.values()].sort((a,b)=>ordenarPeriodo(a.periodo)-ordenarPeriodo(b.periodo)||a.periodo.localeCompare(b.periodo,"pt-BR")||a.territorio.localeCompare(b.territorio,"pt-BR")||a.linha-b.linha);
+  const ids=[...colunas.keys()].sort((a,b)=>a-b);
+  // Só infere rótulos de linha se a categoria for estável dentro de cada linha
+  // numérica e variar entre linhas. Uma coluna textual já existente tem prioridade.
+  const rotulos=gruposOrdenados.map(g=>{
+    const numericos=[...g.celulas.values()].filter(numeroCelulaTabela);
+    const nomes=[...new Set(numericos.map(d=>d.categoria_recorte.trim()))];
+    return nomes.length===1?nomes[0]:"";
+  });
+  const rotulosConsistentes=rotulos.every(Boolean)&&new Set(rotulos).size>1;
+  const colunaRotuloExistente=rotulosConsistentes&&ids.some(id=>gruposOrdenados.every((g,i)=>{
+    const d=g.celulas.get(id);
+    return !!d&&!numeroCelulaTabela(d)&&valorCelulaTabela(d,formatar)===rotulos[i];
+  }));
+  const adicionarRotulo=rotulosConsistentes&&!colunaRotuloExistente;
+  const nomeRotulo=dados[0]?.id_indicador==="6.4.5"||rotulos.every(r=>/^\d{3}\s+\D/.test(r))?"Região Administrativa":"Categoria / recorte";
+  const mostrarPeriodo=new Set(validos.map(d=>d.periodo)).size>1;
+  const mostrarTerritorio=new Set(validos.map(d=>d.territorio)).size>1;
+  const cabecalhos=[...(mostrarPeriodo?["Período"]:[]),...(mostrarTerritorio?["Território"]:[]),...(adicionarRotulo?[nomeRotulo]:[]),...ids.map(id=>colunas.get(id)!)];
+  const linhas=gruposOrdenados.map((g,i)=>{
+    const prefixo=[...(mostrarPeriodo?[exibirPeriodo(g.periodo)]:[]),...(mostrarTerritorio?[g.territorio]:[]),...(adicionarRotulo?[rotulos[i]]:[])];
+    const valores=ids.map(id=>{
+      const d=g.celulas.get(id);
+      return d?valorCelulaTabela(d,formatar,!adicionarRotulo||d.categoria_recorte.trim()!==rotulos[i]):"";
+    });
+    const numeros=[...prefixo.map(()=>null),...ids.map(id=>{const d=g.celulas.get(id);return d&&numeroCelulaTabela(d)?valorExibicao(d):null;})];
+    return {valores:[...prefixo,...valores],numeros};
+  });
+  return {validos:validos.length,conflito,cabecalhos,linhas};
+}
+
 // As visualizações são geradas pelos registros da tabela de dados do eixo, não por constantes no front-end.
 function TabelaIndicador({ dados, formatar }: { dados: DadoEixo01[]; formatar: (d: DadoEixo01) => string }) {
   const [busca, setBusca] = useState("");
   const [pagina, setPagina] = useState(0);
   const [ordem, setOrdem] = useState<{ coluna: number; sentido: number } | null>(null);
   const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const validos = dados.filter(d => Number.isSafeInteger(d.linha_tabela) && Number(d.linha_tabela) > 0 && Number.isSafeInteger(d.coluna_tabela) && Number(d.coluna_tabela) > 0);
-  if (!validos.length) return <div className="radar-chart-empty"><p>Tabela ainda não disponível. É necessário informar linha_tabela e coluna_tabela.</p></div>;
-  const colunas = new Map<number, string>();
-  const grupos = new Map<string, { periodo: string; territorio: string; linha: number; celulas: Map<number, string> }>();
-  let conflito = validos.length !== dados.length;
-  for (const d of validos) {
-    const coluna = Number(d.coluna_tabela);
-    const linha = Number(d.linha_tabela);
-    const nome = d.serie_subrecorte.trim();
-    if (!nome || (colunas.has(coluna) && colunas.get(coluna) !== nome)) conflito = true;
-    colunas.set(coluna, nome);
-    const chave = JSON.stringify([d.periodo, d.territorio, linha]);
-    if (!grupos.has(chave)) grupos.set(chave, { periodo: d.periodo, territorio: d.territorio, linha, celulas: new Map() });
-    const celulas = grupos.get(chave)!.celulas;
-    if (celulas.has(coluna)) conflito = true;
-    celulas.set(coluna, d.categoria_recorte.trim() || d.texto?.trim() || (String(d.valor ?? "").trim() !== "" && Number.isFinite(Number(d.valor)) ? formatar(d) : ""));
-  }
-  if (conflito) return <div className="radar-chart-empty"><p>Os dados da tabela precisam de revisão: coordenadas ausentes, duplicadas ou cabeçalhos inconsistentes.</p></div>;
-  const mostrarPeriodo = new Set(validos.map(d => d.periodo)).size > 1;
-  const mostrarTerritorio = new Set(validos.map(d => d.territorio)).size > 1;
-  const ids = [...colunas.keys()].sort((a,b) => a-b);
-  const cabecalhos = [...(mostrarPeriodo ? ["Período"] : []), ...(mostrarTerritorio ? ["Território"] : []), ...ids.map(id => colunas.get(id)!)];
-  const linhas = [...grupos.values()].sort((a,b) => ordenarPeriodo(a.periodo)-ordenarPeriodo(b.periodo) || a.periodo.localeCompare(b.periodo,"pt-BR") || a.territorio.localeCompare(b.territorio,"pt-BR") || a.linha-b.linha)
-    .map(r => [...(mostrarPeriodo ? [exibirPeriodo(r.periodo)] : []), ...(mostrarTerritorio ? [r.territorio] : []), ...ids.map(id => r.celulas.get(id) ?? "")])
-    .filter(r => normalizar(r.join(" ")).includes(normalizar(busca)));
-  if (ordem) linhas.sort((a,b) => ordem.sentido * a[ordem.coluna].localeCompare(b[ordem.coluna],"pt-BR",{numeric:true}));
+  const modelo=montarTabelaIndicador(dados,formatar);
+  if(!modelo.validos)return <div className="radar-chart-empty"><p>Tabela ainda não disponível. É necessário informar linha_tabela e coluna_tabela.</p></div>;
+  if(modelo.conflito)return <div className="radar-chart-empty"><p>Os dados da tabela precisam de revisão: coordenadas ausentes, duplicadas ou cabeçalhos inconsistentes.</p></div>;
+  const cabecalhos=modelo.cabecalhos;
+  const filtradas=modelo.linhas.filter(r=>normalizar(r.valores.join(" ")).includes(normalizar(busca)));
+  if(ordem)filtradas.sort((a,b)=>{
+    const x=a.numeros[ordem.coluna],y=b.numeros[ordem.coluna];
+    return ordem.sentido*(x!==null&&y!==null?x-y:a.valores[ordem.coluna].localeCompare(b.valores[ordem.coluna],"pt-BR",{numeric:true}));
+  });
+  const linhas=filtradas.map(r=>r.valores);
   const limite = 10;
   const atual = Math.min(pagina, Math.max(0, Math.ceil(linhas.length/limite)-1));
   function baixar() {
@@ -2530,7 +2570,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     ? comparacaoCompleta
     : registrosMaisRecentes(comparacaoCompleta);
   // A aba Tabela preserva todos os períodos e dados históricos, sem o recorte do gráfico.
-  const registrosTabela = [...comparacaoCompleta].sort((a,b) =>
+  const registrosTabela = [...registros].sort((a,b) =>
     ordenarPeriodo(b.periodo) - ordenarPeriodo(a.periodo) ||
     a.categoria_recorte.localeCompare(b.categoria_recorte,"pt-BR",{numeric:true}));
   // Ativa agrupamento apenas quando existem diferentes categorias e séries
@@ -2727,7 +2767,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
               {mostrarCategoria && <td>{d.categoria_recorte}</td>}
               {mostrarSerie && <td>{d.serie_subrecorte}</td>}
               {mostrarMetrica && <td>{d.metrica}</td>}
-              <td>{d.texto || fmt(d)}</td>
+              <td>{valorCelulaTabela(d,fmt,false)||"—"}</td>
             </tr>)}</tbody>
           </table>
         </div>;
