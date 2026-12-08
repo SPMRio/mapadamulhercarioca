@@ -1781,15 +1781,9 @@ function TabelaIndicador({ dados, formatar }: { dados: DadoEixo01[]; formatar: (
     return ordem.sentido*(x!==null&&y!==null?x-y:a.valores[ordem.coluna].localeCompare(b.valores[ordem.coluna],"pt-BR",{numeric:true}));
   });
   const linhas=filtradas.map(r=>r.valores);
-  function baixar() {
-    const csv = [cabecalhos,...linhas].map(r => r.map(v => '"' + (/^[=+@\-\t\r]/.test(v) ? "'" + v : v).replace(/"/g,'""') + '"').join(";")).join("\r\n");
-    const url = URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
-    const a = document.createElement("a"); a.href=url; a.download="indicador.csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }
   return <div style={{width:"100%",minWidth:0}}>
     <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center",marginBottom:12}}>
       <input aria-label="Pesquisar na tabela" placeholder="Pesquisar na tabela" value={busca} onChange={e=>setBusca(e.target.value)} style={{flex:1,minWidth:160,padding:10,border:"1px solid #d5cce0",borderRadius:8}} />
-      <button type="button" onClick={baixar}>Baixar CSV</button>
     </div>
     <div className="radar-data-table-wrap radar-table-standalone" style={{overflowX:"auto",maxWidth:"100%"}}>
       <table><thead><tr>{cabecalhos.map((c,i)=><th key={i} aria-sort={ordem?.coluna===i?(ordem.sentido===1?"ascending":"descending"):"none"}><button type="button" onClick={()=>{setOrdem(o=>({coluna:i,sentido:o?.coluna===i?-o.sentido:1}));}} style={{background:"none",border:0,color:"inherit",font:"inherit",cursor:"pointer",textAlign:"left"}}>{c} {ordem?.coluna===i?(ordem.sentido===1?"↑":"↓"):"↕"}</button></th>)}</tr></thead>
@@ -3095,14 +3089,6 @@ export default function RadarClient({
                         className={abaVisualizacao === "tabela" ? "active" : ""} onClick={() => setAbaVisualizacao("tabela")}>Tabela</button>
                     </div>}
                     <div className="radar-indicator-preview" id="indicador-conteudo" role={exibirAbas?"tabpanel":undefined} aria-labelledby={exibirAbas?(abaVisualizacao==="grafico"?"indicador-aba-grafico":"indicador-aba-tabela"):undefined} key={`${selecionado.indicador_id}-${abaVisualizacao}`}>
-                      {(abaVisualizacao === "tabela" || tipoSelecionado === "tabela") && (
-                        <div className="radar-table-update">
-                          <strong>Última atualização:</strong>{" "}
-                          {selecionado.atualizado_em
-                            ? new Date(selecionado.atualizado_em.replace(" ", "T").replace(/(\+00(:00)?|Z)?$/, "Z")).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" })
-                            : "Ainda não registrada"}
-                        </div>
-                      )}
                       {(cardSelecionado||temDadosPublicados||usandoContingencia) ? (
                         <>
                           {usandoContingencia&&<p className="radar-history-note">Dados da base editorial fornecida em 08/12/2026, apresentados enquanto não há registros deste indicador disponíveis na consulta ao BigQuery.</p>}
