@@ -793,7 +793,7 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
     if (!anterior || String(d.atualizado_em ?? "") > String(anterior.atualizado_em ?? "")) registros.set(chave, d);
   }
   const linhas = Array.from(registros.values());
-  const series = Array.from(new Set(linhas.map(d => d.serie_subrecorte.trim()).filter(Boolean)));
+  const series = ordenarLegendasDimensionais(Array.from(new Set(linhas.map(d => d.serie_subrecorte.trim()).filter(Boolean))),dados[0]?.id_indicador==="2.1.92");
   const periodos = Array.from(new Set(linhas.map(d => d.periodo.trim()).filter(Boolean)))
     .sort((a,b) => ordenarPeriodo(a)-ordenarPeriodo(b) || a.localeCompare(b,"pt-BR",{numeric:true}));
   const percentual = linhas.length > 0 && linhas.every(ehPercentual);
@@ -828,7 +828,7 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
         // Para preservar a comparação, usa o mesmo critério nos dois painéis.
         const idadeInicial=inicioFaixaEtaria;
         const todasCategorias=Array.from(new Set(linhas.map(d=>d.categoria_recorte.trim()).filter(Boolean)));
-        const saoFaixasEtarias=todasCategorias.some(c=>idadeInicial(c)!==null) && todasCategorias.every(c=>idadeInicial(c)!==null || categoriaSemIdade(c));
+        const saoFaixasEtarias=dimensaoEtaria(todasCategorias,titulo);
         const maiorPorCategoria=new Map<string,number>();
         for(const d of linhas){
           const categoria=d.categoria_recorte.trim();
@@ -841,8 +841,9 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
             const chaveA=dadoA?.categoria_recorte.trim()??a;
             const chaveB=dadoB?.categoria_recorte.trim()??b;
             if(saoFaixasEtarias){
-              const idadeA=idadeInicial(chaveA)??Infinity, idadeB=idadeInicial(chaveB)??Infinity;
-              if(idadeA!==idadeB)return idadeA-idadeB;
+              return compararFaixasEtarias(chaveA,chaveB);
+            }else if(dados[0]?.id_indicador==="2.1.92"){
+              return compararCategoriasGrafico(chaveA,chaveB,0,0,false,true);
             }else{
               const diferenca=(maiorPorCategoria.get(chaveB)??0)-(maiorPorCategoria.get(chaveA)??0);
               if(diferenca!==0)return diferenca;
@@ -947,42 +948,112 @@ function escalaLinhas(valores: number[], percentual = false) {
   return {piso,teto,marcas,formatar};
 }
 
-function inicioFaixaEtaria(rotulo: string): number | null {
-  for (const parte of rotulo.split(" · ")) {
-    const texto = parte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    // Menores de um ano (inclusive notação compacta do SINAN) começam em zero.
-    if (/^(?:<\s*1|menor(?:es)?\s+(?:de|que)\s*1|menos\s+de\s*1|abaixo\s+de\s*1|inferior(?:es)?\s+a\s*1|0\s*[-–—−]\s*11\s*mes(?:es)?)(?:\s*anos?(?:\s+de\s+idade)?)?$/.test(texto)) return 0;
-    const compacto = texto.match(/^(?:entre\s+)?(\d{1,3})\s*(?:a|ate|[-–—−])\s*(\d{1,3})(?:\s*anos?(?:\s+de\s+idade)?)?$/);
-    if (compacto && Number(compacto[1]) <= Number(compacto[2]) && Number(compacto[2]) <= 130) return Number(compacto[1]);
-    const aberto = texto.match(/^(\d{1,3})\s*(?:\+|anos?\s*(?:ou|e)\s*mais|(?:ou|e)\s*mais)$/);
-    if (aberto && Number(aberto[1]) <= 130) return Number(aberto[1]);
-    if (!/\b(an(?:o|os)|idade|idades)\b/.test(texto)) continue;
-    const limite = texto.match(/^(?:<\s*|menor(?:es)?\s+(?:de|que)\s*|menos\s+de\s*|abaixo\s+de\s*|ate\s*)(\d{1,3})\s*anos?\b/);
-    if (limite && Number(limite[1]) <= 130) return Math.max(0, Number(limite[1])-0.5);
-    const acima = texto.match(/^(?:acima de|mais de)\s*(\d{1,3})\s*anos?\b/);
-    if (acima && Number(acima[1]) <= 130) return Number(acima[1]) + 1;
-    const simples = texto.match(/^(\d{1,3})\s*anos?(?:\s+de\s+idade)?$/);
-    if (simples && Number(simples[1]) <= 130) return Number(simples[1]);
+type FaixaEtaria = { inicio:number; fim:number; rotulo:string };
+
+function interpretarFaixaEtaria(rotulo:string): FaixaEtaria | null {
+  const texto=rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()
+    .replace(/\b(?:anso|anos?|ano\(s\))\b/g,"ano").replace(/\s+/g," ");
+  const unidade=(n:number)=>n===1?"ano":"anos";
+  const plausivel=(n:number)=>Number.isFinite(n)&&n>=0&&n<=130;
+  if (/^(?:<\s*1|menor(?:es)?\s+(?:de|que)\s*1|menos\s+de\s*1|abaixo\s+de\s*1|inferior(?:es)?\s+a\s*1)(?:\s*ano(?:\s+de\s+idade)?)?$/.test(texto)
+    || /^0\s*[-–—−]\s*11\s*mes(?:es)?$/.test(texto)) return {inicio:0,fim:0,rotulo:"Menor de 1 ano"};
+  const intervalo=texto.match(/^(?:entre\s+|de\s+)?(\d{1,3})\s*(?:a|ate|[-–—−])\s*(\d{1,3})(?:\s*ano(?:\s+de\s+idade)?)?$/);
+  if(intervalo){
+    const a=Number(intervalo[1]),b=Number(intervalo[2]);
+    if(plausivel(a)&&plausivel(b)&&a<=b)return {inicio:a,fim:b,rotulo:a+"–"+b+" anos"};
   }
+  const aberto=texto.match(/^(?:>=\s*|≥\s*)?(\d{1,3})\s*(?:\+|(?:ano\s*)?(?:ou|e)\s*mais)(?:\s*ano)?$/)
+    ?? texto.match(/^(?:>=|≥)\s*(\d{1,3})(?:\s*ano)?$/);
+  if(aberto&&plausivel(Number(aberto[1]))){const n=Number(aberto[1]);return {inicio:n,fim:Infinity,rotulo:n+"+ anos"};}
+  const ate=texto.match(/^ate\s*(\d{1,3})(?:\s*ano(?:\s+de\s+idade)?)?$/);
+  if(ate&&plausivel(Number(ate[1]))){const n=Number(ate[1]);return {inicio:0,fim:n,rotulo:"Até "+n+" "+unidade(n)};}
+  const menor=texto.match(/^(?:<\s*|menor(?:es)?\s+(?:de|que)\s*|menos\s+de\s*|abaixo\s+de\s*|inferior(?:es)?\s+a\s*)(\d{1,3})(?:\s*ano(?:\s+de\s+idade)?)?$/);
+  if(menor&&plausivel(Number(menor[1]))){const n=Number(menor[1]);return {inicio:0,fim:n-0.5,rotulo:"Menor de "+n+" "+unidade(n)};}
+  // A notação original -20 não informa se o limite é inclusivo: preserve-a.
+  const limiteCompacto=texto.match(/^[-−–]\s*(\d{1,3})(?:\s*ano)?$/);
+  if(limiteCompacto&&plausivel(Number(limiteCompacto[1]))){const n=Number(limiteCompacto[1]);return {inicio:0,fim:n,rotulo:"-"+n+" anos"};}
+  const acima=texto.match(/^(?:>\s*|acima\s+de\s*|mais\s+de\s*)(\d{1,3})(?:\s*ano)?$/);
+  if(acima&&plausivel(Number(acima[1]))){const n=Number(acima[1]);return {inicio:n+1,fim:Infinity,rotulo:"Mais de "+n+" "+unidade(n)};}
+  const simples=texto.match(/^(\d{1,3})\s*ano(?:\s+de\s+idade)?$/);
+  if(simples&&plausivel(Number(simples[1]))){const n=Number(simples[1]);return {inicio:n,fim:n,rotulo:n+" "+unidade(n)};}
   return null;
 }
-function categoriaSemIdade(nome:string):boolean {
-  return /^(?:total(?: geral)?|ignorado|ignorada|n[aã]o informad[oa]|sem informa[çc][ãa]o|idade desconhecida|n[aã]o preenchid[oa])$/i.test(nome.trim());
+function faixaNoRotulo(rotulo:string):FaixaEtaria|null{
+  for(const parte of rotulo.split(" · ")){const faixa=interpretarFaixaEtaria(parte);if(faixa)return faixa;}
+  return null;
 }
-function compararCategoriasGrafico(a: string, b: string, valorA: number, valorB: number, etarias: boolean): number {
-  if (etarias) {
-    const idadeA = inicioFaixaEtaria(a) ?? Infinity;
-    const idadeB = inicioFaixaEtaria(b) ?? Infinity;
-    if (idadeA !== idadeB) return idadeA - idadeB;
-  } else if (valorA !== valorB) {
-    return valorB - valorA;
+function inicioFaixaEtaria(rotulo: string): number | null {
+  return faixaNoRotulo(rotulo)?.inicio??null;
+}
+function categoriaSemIdade(nome:string):boolean {
+  return /^(?:total(?: geral)?|ignorado|ignorada|n[aã]o informad[oa]|sem informa[çc][ãa]o|idade desconhecida|n[aã]o preenchid[oa]|sem declara[çc][ãa]o)$/i.test(nome.trim());
+}
+function ordemRacaCategoria(rotulo:string):number{
+  for(const parte of rotulo.split(" · ")){
+    const nome=parte.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+    if(/^branc[oa]s?$/.test(nome))return 0;
+    if(/^pard[oa]s?$/.test(nome))return 1;
+    if(/^pret[oa]s?$/.test(nome))return 2;
+    if(/^amarel[oa]s?$/.test(nome))return 3;
+    if(/^indigena(s)?$/.test(nome))return 4;
+    if(categoriaSemIdade(nome))return 6;
   }
-  return a.localeCompare(b, "pt-BR", {numeric:true});
+  return 5;
+}
+function dimensaoEtaria(nomes:string[],titulo=""):boolean{
+  return nomes.some(n=>inicioFaixaEtaria(n)!==null) &&
+    (nomes.every(n=>inicioFaixaEtaria(n)!==null||categoriaSemIdade(n)) ||
+      /faixa\s+et[aá]ria|\bidade\b/i.test(titulo));
+}
+function compararFaixasEtarias(a:string,b:string):number{
+  const fa=faixaNoRotulo(a),fb=faixaNoRotulo(b);
+  if(fa&&fb){
+    if(fa.inicio!==fb.inicio)return fa.inicio-fb.inicio;
+    if(fa.fim!==fb.fim)return fa.fim-fb.fim;
+  }else if(fa||fb)return fa?-1:1;
+  return a.localeCompare(b,"pt-BR",{numeric:true});
+}
+function compararCategoriasGrafico(a: string, b: string, valorA: number, valorB: number, etarias: boolean, raca=false): number {
+  if(etarias)return compararFaixasEtarias(a,b);
+  if(raca)return ordemRacaCategoria(a)-ordemRacaCategoria(b)||a.localeCompare(b,"pt-BR",{numeric:true});
+  return valorB-valorA||a.localeCompare(b,"pt-BR",{numeric:true});
+}
+function ordenarLegendasDimensionais(nomes:string[],raca=false):string[]{
+  if(dimensaoEtaria(nomes))nomes.sort(compararFaixasEtarias);
+  else if(raca)nomes.sort((a,b)=>ordemRacaCategoria(a)-ordemRacaCategoria(b)||a.localeCompare(b,"pt-BR",{numeric:true}));
+  return nomes;
+}
+function normalizarRotulosEtarios(dados:DadoEixo01[],titulo:string):DadoEixo01[]{
+  // Só normaliza a dimensão etária na apresentação. Nunca consolida dois registros
+  // que tenham categorias diferentes no mesmo período, território e recorte.
+  const campos=["categoria_recorte","serie_subrecorte"] as const;
+  let resultado=dados;
+  for(const campo of campos){
+    const nomes=Array.from(new Set(resultado.map(d=>d[campo].trim()).filter(Boolean)));
+    if(!dimensaoEtaria(nomes,titulo))continue;
+    const outro=campo==="categoria_recorte"?"serie_subrecorte":"categoria_recorte";
+    const grupos=new Map<string,Set<string>>();
+    const chave=(d:DadoEixo01,normalizado:string)=>JSON.stringify([d.id_indicador,d.periodo,d.territorio,d[outro],d.metrica,d.unidade_dado,d.tipo_valor,normalizado]);
+    for(const d of resultado){
+      const nome=interpretarFaixaEtaria(d[campo])?.rotulo;
+      if(!nome)continue;
+      const k=chave(d,nome);
+      if(!grupos.has(k))grupos.set(k,new Set());
+      grupos.get(k)!.add(d[campo]);
+    }
+    // Se houver aliases simultâneos, preserve os originais em todo o indicador.
+    if([...grupos.values()].some(g=>g.size>1))continue;
+    resultado=resultado.map(d=>{
+      const nome=interpretarFaixaEtaria(d[campo])?.rotulo;
+      return nome&&nome!==d[campo]?{...d,[campo]:nome}:d;
+    });
+  }
+  return resultado;
 }
 
 // Barras agrupadas: as séries ficam lado a lado dentro da mesma categoria.
 function GraficoHorizontalAgrupado({dados,titulo,formatar}:{dados:DadoEixo01[];titulo:string;formatar:(d:DadoEixo01)=>string}) {
-  const series = Array.from(new Set(dados.map(d=>d.serie_subrecorte.trim()))).sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  const series = ordenarLegendasDimensionais(Array.from(new Set(dados.map(d=>d.serie_subrecorte.trim()))).sort((a,b)=>a.localeCompare(b,"pt-BR")),dados[0]?.id_indicador==="2.1.92" && dados.some(d=>ordemRacaCategoria(d.serie_subrecorte)<5));
   const cores = coresPorCategoria(series);
   const grupos = new Map<string,{nome:string;dados:DadoEixo01[]}>();
   const variosTerritorios = new Set(dados.map(d=>d.territorio)).size>1;
@@ -995,16 +1066,9 @@ function GraficoHorizontalAgrupado({dados,titulo,formatar}:{dados:DadoEixo01[];t
     grupos.get(chave)!.dados.push(d);
   }
   const maiorGrupo=(g:{dados:DadoEixo01[]})=>Math.max(...g.dados.map(d=>Math.abs(valorExibicao(d))));
-  const categoriasEtarias = dados.some(d=>inicioFaixaEtaria(d.categoria_recorte)!==null) && (dados.every(d=>inicioFaixaEtaria(d.categoria_recorte)!==null || categoriaSemIdade(d.categoria_recorte)) || /faixa\s+et[aá]ria|idade/i.test(titulo));
-  const linhas=[...grupos.values()].sort((a,b)=>{
-    if (categoriasEtarias) {
-      const idadeA=inicioFaixaEtaria(a.dados[0].categoria_recorte) ?? Infinity;
-      const idadeB=inicioFaixaEtaria(b.dados[0].categoria_recorte) ?? Infinity;
-      if (idadeA !== idadeB) return idadeA-idadeB;
-      return a.nome.localeCompare(b.nome,"pt-BR",{numeric:true});
-    }
-    return maiorGrupo(b)-maiorGrupo(a)||a.nome.localeCompare(b.nome,"pt-BR");
-  });
+  const categoriasEtarias = dimensaoEtaria(dados.map(d=>d.categoria_recorte),titulo);
+  const raca = dados[0]?.id_indicador==="2.1.92";
+  const linhas=[...grupos.values()].sort((a,b)=>compararCategoriasGrafico(a.dados[0].categoria_recorte,b.dados[0].categoria_recorte,maiorGrupo(a),maiorGrupo(b),categoriasEtarias,raca)||a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
   const maior=Math.max(0,...dados.map(d=>Math.abs(valorExibicao(d))));
   const bruto=Math.max(0.000001,maior/4);
   const potencia=10**Math.floor(Math.log10(bruto));
@@ -1109,6 +1173,7 @@ function GraficoBarrasAgrupadas({ dados, titulo }: { dados: DadoEixo01[]; titulo
       const ordemSerie = (nome: string) => /mulher/i.test(nome) ? 0 : /homem/i.test(nome) ? 1 : 2;
       return ordemSerie(a) - ordemSerie(b) || a.localeCompare(b, "pt-BR");
     });
+  ordenarLegendasDimensionais(series,dados[0]?.id_indicador==="2.1.92" && series.some(nome=>ordemRacaCategoria(nome)<5));
   const territorios = new Set(dados.map(d => d.territorio.trim()).filter(Boolean));
   const grupos = new Map<string, { rotulo: string; valores: Map<string, DadoEixo01> }>();
   for (const d of dados) {
@@ -1120,12 +1185,12 @@ function GraficoBarrasAgrupadas({ dados, titulo }: { dados: DadoEixo01[]; titulo
     grupos.get(chave)!.valores.set(d.serie_subrecorte.trim(), d);
   }
   const linhas = Array.from(grupos.values());
-  const faixasEtarias = linhas.some(g => inicioFaixaEtaria(g.rotulo) !== null) && (linhas.every(g => inicioFaixaEtaria(g.rotulo) !== null || categoriaSemIdade(g.rotulo)) || /faixa\s+et[aá]ria|idade/i.test(titulo));
+  const faixasEtarias = dimensaoEtaria(linhas.map(g=>g.rotulo),titulo);
   linhas.sort((a,b) => compararCategoriasGrafico(
     a.rotulo,b.rotulo,
     Math.max(0,...Array.from(a.valores.values()).map(d=>Number(d.valor))),
     Math.max(0,...Array.from(b.valores.values()).map(d=>Number(d.valor))),
-    faixasEtarias
+    faixasEtarias,dados[0]?.id_indicador==="2.1.92"
   ));
   // A orientação é determinada pelo tipo cadastrado, nunca pela quantidade de categorias.
   const porcentagem = dados.every(ehPercentual);
@@ -1203,7 +1268,7 @@ function GraficoBarrasSeparadasPorSerie({ dados, titulo }: { dados: DadoEixo01[]
         {series.map((serie,si)=>{
           const valores=dados.filter(d=>d.serie_subrecorte.trim()===serie)
             .sort((a,b)=>compararCategoriasGrafico(a.categoria_recorte,b.categoria_recorte,valor(a),valor(b),
-              dados.some(d=>inicioFaixaEtaria(d.categoria_recorte)!==null) && (dados.every(d=>inicioFaixaEtaria(d.categoria_recorte)!==null || categoriaSemIdade(d.categoria_recorte)) || /faixa\s+et[aá]ria|idade/i.test(titulo))));
+              dimensaoEtaria(dados.map(d=>d.categoria_recorte),titulo),dados[0]?.id_indicador==="2.1.92"));
           return <div className="radar-series-separated-group" key={serie}>
             <div className="radar-series-separated-bars">
               {valores.map((d,i)=>{
@@ -1277,7 +1342,11 @@ function GraficoBarrasEmpilhadas({ dados, titulo }: { dados: DadoEixo01[]; titul
   );
   const ordemRaca = (nome:string) => /branc/i.test(nome)?0:/pret/i.test(nome)?1:/pard/i.test(nome)?2:/amarel/i.test(nome)?3:4;
   const categoriasRaca = categoriaSegmento && nomesSeries.every(nome => ordemRaca(nome)<4);
-  if (categoriasRaca) nomesSeries.sort((a,b)=>ordemRaca(a)-ordemRaca(b)||a.localeCompare(b,"pt-BR"));
+  const racaEspecifica = dados[0]?.id_indicador==="2.1.92" && nomesSeries.some(nome=>ordemRacaCategoria(nome)<5);
+  if (racaEspecifica || dimensaoEtaria(nomesSeries,titulo)) ordenarLegendasDimensionais(nomesSeries,racaEspecifica);
+  else if (categoriasRaca) nomesSeries.sort((a,b)=>ordemRaca(a)-ordemRaca(b)||a.localeCompare(b,"pt-BR"));
+  if(!multiPeriodo && dimensaoEtaria(barras.map(b=>b.nome),titulo))barras.sort((a,b)=>compararFaixasEtarias(a.nome,b.nome));
+  else if(!multiPeriodo && dados[0]?.id_indicador==="2.1.92")barras.sort((a,b)=>compararCategoriasGrafico(a.nome,b.nome,0,0,false,true));
   // Cada coluna representa 100% do total daquele grupo.
   const numero = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: Number.isInteger(v) ? 0 : 2 });
   const porcentagem = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
@@ -1494,7 +1563,8 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
   const [alvoPeriodo,setAlvoPeriodo]=useState<HTMLElement|null>(null);
   useEffect(()=>{setAlvoPeriodo(document.getElementById("radar-periodo-tags"));},[indicador.indicador_id]);
   const [visao,setVisao]=useState<"atual"|"historico">("atual");
-  const registros=dados.filter(d=>d.id_indicador===indicador.indicador_id);
+  const registrosOriginais=dados.filter(d=>d.id_indicador===indicador.indicador_id);
+  const registros=aba==="grafico"?normalizarRotulosEtarios(registrosOriginais,indicador.titulo):registrosOriginais;
   const tipo=(indicador.tipo_visualizacao??"").trim().toLowerCase();
   const historicoOriginal=registros.filter(d=>d.tipo_valor!=="texto" && String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)) && d.periodo.trim());
   const populacaoHistorica=tipo==="linhas"?prepararLinhasPopulacao(historicoOriginal,indicador.titulo):null;
@@ -1648,7 +1718,7 @@ function prepararLinhasPopulacao(dados:DadoEixo01[],titulo:string) {
   return grupos.size?{totais,idades}:null;
 }
 function GraficoColunasPorIdade({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}){
-  const categorias=Array.from(new Set(dados.map(d=>d.categoria_recorte))).sort((a,b)=>(inicioFaixaEtaria(a)??Infinity)-(inicioFaixaEtaria(b)??Infinity));
+  const categorias=Array.from(new Set(dados.map(d=>d.categoria_recorte))).sort(compararFaixasEtarias);
   const chaveSerie=(d:DadoEixo01)=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado]);
   const series=Array.from(new Set(dados.map(chaveSerie)));
   const nomes=series.map(k=>{const d=dados.find(d=>chaveSerie(d)===k)!;return d.serie_subrecorte||d.territorio||"Total";});
@@ -1792,6 +1862,8 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
       grupos.set(nome, (grupos.get(nome) ?? 0) + valor);
     }
     const fatias = Array.from(grupos, ([nome, valor]) => ({ nome, valor })).filter(f => f.valor > 0);
+    const etarias = dimensaoEtaria(fatias.map(f=>f.nome),indicador.titulo);
+    if(etarias || indicador.indicador_id==="2.1.92")fatias.sort((a,b)=>compararCategoriasGrafico(a.nome,b.nome,0,0,etarias,indicador.indicador_id==="2.1.92"));
     const total = fatias.reduce((soma, f) => soma + f.valor, 0);
     if (fatias.length < 2 || total <= 0) return <div className="radar-chart-empty"><p>Não há pelo menos duas categorias com valores positivos para este gráfico de pizza.</p></div>;
     const coresFatia = coresPorCategoria(fatias.map(f => f.nome));
@@ -1878,7 +1950,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
           const numero = faixa.match(/\d+/);
           return numero ? Number(numero[0]) : Number.POSITIVE_INFINITY;
         };
-        return (inicioFaixaEtaria(a) ?? idadeInicial(a)) - (inicioFaixaEtaria(b) ?? idadeInicial(b)) || a.localeCompare(b, "pt-BR", { numeric: true });
+        return compararFaixasEtarias(a,b);
       });
     const percentualPir = registrosPir.length>0 && registrosPir.every(r=>ehPercentual(r.d));
     const maxPir = Math.max(0, ...registrosPir.map(r => Math.abs(valorExibicao(r.d)))) || 1;
@@ -1929,11 +2001,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const periodos = Array.from(new Set(linhasOriginais.map(d => exibirPeriodo(d.periodo)))).sort((a,b) => ordenarPeriodo(a)-ordenarPeriodo(b) || a.localeCompare(b,"pt-BR",{numeric:true}));
   const nomeSerie = (d: DadoEixo01) => d.serie_subrecorte || d.categoria_recorte || (d.territorio && periodos.length > 1 ? d.territorio : "") || "Total";
   const seriesLinha = Array.from(new Set(linhas.map(nomeSerie))).filter(Boolean);
-  if (seriesLinha.length > 0 && seriesLinha.every(nome=>inicioFaixaEtaria(nome)!==null)) seriesLinha.sort((a,b)=>{
-    const idadeA=inicioFaixaEtaria(a) ?? Infinity;
-    const idadeB=inicioFaixaEtaria(b) ?? Infinity;
-    return idadeA===idadeB ? 0 : idadeA-idadeB;
-  });
+  ordenarLegendasDimensionais(seriesLinha,indicador.indicador_id==="2.1.92" && seriesLinha.some(nome=>ordemRacaCategoria(nome)<5));
   const graficoTemporal = tipo === "linhas" && new Set(linhasOriginais.map(d=>d.periodo)).size > 1;
   const graficoIdades=aba==="grafico"&&tipo==="linhas"&&new Set(linhasOriginais.map(d=>d.periodo)).size===1&&(!!dadosPopulacao||(linhasOriginais.filter(d=>inicioFaixaEtaria(d.categoria_recorte)!==null).length>1));
   const metricasUF = Array.from(new Set(validos.map(d => d.metrica).filter((m): m is string => Boolean(m))));
@@ -2005,7 +2073,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const faixasEtariasBarras = categoriasParaOrdenar.some(nome=>inicioFaixaEtaria(nome)!==null) &&
     (categoriasParaOrdenar.every(nome=>inicioFaixaEtaria(nome)!==null || categoriaSemIdade(nome)) ||
      /faixa\s+et[aá]ria|idade/i.test(indicador.titulo));
-  const ordered = [...comparacao].sort((a,b)=>compararCategoriasGrafico(rotuloBarra(a),rotuloBarra(b),Number(a.valor),Number(b.valor),faixasEtariasBarras));
+  const ordered = [...comparacao].sort((a,b)=>compararCategoriasGrafico(rotuloBarra(a),rotuloBarra(b),Number(a.valor),Number(b.valor),faixasEtariasBarras,indicador.indicador_id==="2.1.92"));
   const max = Math.max(1,...ordered.map(d => Math.abs(valorExibicao(d))));
   const avisos = Array.from(new Set(validos.filter(d => d.situacao && d.situacao !== "conferido").map(d => d.situacao)));
   const serieX = tipo === "linhas" || tipo === "barras_populacao";
