@@ -221,7 +221,7 @@ async function catalogo() {
   }
   return Array.from(porId.entries()).map(([indicador_id,row]) => ({
     indicador_id,
-    titulo: String(row.titulo ?? ""),
+    titulo: indicador_id === "10.1.8" && /^renda per capita/i.test(String(row.titulo ?? "").trim()) ? "Comparativo do número de famílias cadastradas no CadÚnico, por faixa de renda e por sexo do responsável familiar, antes e depois do Programa Bolsa Família" : String(row.titulo ?? ""),
     descricao: String(row.descricao ?? ""),
     tema: temaPorId(indicador_id) || normalizarEixo(row.eixo ?? row.tema),
     periodo: String(row.periodo ?? ""),
@@ -279,10 +279,10 @@ async function valoresEixo(numero: string): Promise<DadoEixo01Registro[]> {
       valor: row.valor == null ? "" : Number(row.valor),
       publicar: "SIM",
       atualizado_em: String(row.atualizado_em ?? ""),
-      tipo_valor: String(row.tipo_valor ?? ""),
+      tipo_valor: normalizarId(row.indicador_id ?? row.id_indicador) === "10.1.8" && row.valor != null && String(row.valor).trim() !== "" && Number.isFinite(Number(row.valor)) && /^(?:moeda|monet[aá]rio)$/i.test(String(row.tipo_valor ?? "").trim()) ? "inteiro" : String(row.tipo_valor ?? ""),
       escala: String(row.escala ?? ""),
       texto: String(row.texto ?? ""),
-      unidade_dado: String(row.unidade ?? row.unidade_dado ?? ""),
+      unidade_dado: normalizarId(row.indicador_id ?? row.id_indicador) === "10.1.8" && row.valor != null && String(row.valor).trim() !== "" && Number.isFinite(Number(row.valor)) && String(row.unidade ?? row.unidade_dado ?? "").trim() === "R$" ? "famílias" : String(row.unidade ?? row.unidade_dado ?? ""),
       nota_dado: String(row.nota_dado ?? ""),
       situacao: String(row.situacao ?? ""),
       ordem: Number(row.ordem ?? 0),
