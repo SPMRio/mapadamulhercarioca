@@ -1666,6 +1666,8 @@ function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=fals
 
 // Células numéricas e rótulos de linha são dimensões distintas.
 function numeroCelulaTabela(d:DadoEixo01):boolean{
+  // Nas tabelas de texto, não interpretar como número um zero introduzido pela importação de uma célula vazia.
+  if(d.texto?.trim()&&Number(d.valor)===0&&!d.metrica?.trim()&&!d.unidade_dado?.trim()&&!d.tipo_valor?.trim())return false;
   return d.tipo_valor?.trim().toLowerCase()!=="texto"&&String(d.valor??"").trim()!==""&&Number.isFinite(Number(d.valor));
 }
 function valorCelulaTabela(d:DadoEixo01,formatar:(d:DadoEixo01)=>string,usarCategoria=true):string{
@@ -1691,6 +1693,26 @@ function TabelaRegistros({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEi
       <tbody>{ordenados.map((d,i)=><tr key={i}>{visiveis.map(c=><td key={c.nome}>{c.obter(d)||"—"}</td>)}<td>{valorCelulaTabela(d,formatar,false)||"—"}</td></tr>)}</tbody>
     </table>
   </div>;
+}
+// Para séries numéricas sem coordenadas, uma matriz por período é possível
+// somente quando as dimensões restantes são constantes e as células são únicas.
+function montarTabelaPorPeriodo(dados:DadoEixo01[],formatar:(d:DadoEixo01)=>string){
+  if(!dados.length||dados.some(d=>!numeroCelulaTabela(d)||!d.periodo.trim()||!d.serie_subrecorte.trim()))return null;
+  const assinatura=new Set(dados.map(d=>JSON.stringify([d.territorio,d.categoria_recorte,d.metrica??"",d.unidade_dado??"",d.tipo_valor??"",d.escala??""])));
+  if(assinatura.size!==1)return null;
+  const series=[...new Set(dados.map(d=>d.serie_subrecorte.trim()))];
+  const periodos=[...new Set(dados.map(d=>d.periodo.trim()))].sort((a,b)=>ordenarPeriodo(a)-ordenarPeriodo(b)||a.localeCompare(b,"pt-BR",{numeric:true}));
+  if(series.length<2||periodos.length<2)return null;
+  const celulas=new Map<string,DadoEixo01>();
+  for(const d of dados){
+    const k=JSON.stringify([d.periodo.trim(),d.serie_subrecorte.trim()]);
+    if(celulas.has(k))return null;
+    celulas.set(k,d);
+  }
+  return {validos:dados.length,conflito:false,cabecalhos:["Período",...series],linhas:periodos.map(p=>{
+    const registros=series.map(serie=>celulas.get(JSON.stringify([p,serie])));
+    return {valores:[exibirPeriodo(p),...registros.map(d=>d?formatar(d):"")],numeros:[null,...registros.map(d=>d?valorExibicao(d):null)]};
+  })};
 }
 function montarTabelaIndicador(dados:DadoEixo01[],formatar:(d:DadoEixo01)=>string){
   const validos=dados.filter(d=>Number.isSafeInteger(d.linha_tabela)&&Number(d.linha_tabela)>0&&Number.isSafeInteger(d.coluna_tabela)&&Number(d.coluna_tabela)>0);
@@ -1743,7 +1765,10 @@ function TabelaIndicador({ dados, formatar }: { dados: DadoEixo01[]; formatar: (
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState<{ coluna: number; sentido: number } | null>(null);
   const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const modelo=montarTabelaIndicador(dados,formatar);
+  const matriz=montarTabelaIndicador(dados,formatar);
+  const temCoordenadas=dados.some(d=>(d.linha_tabela??0)>0||(d.coluna_tabela??0)>0);
+  const modelo=temCoordenadas?matriz:(montarTabelaPorPeriodo(dados,formatar)??matriz);
+  if(!temCoordenadas&&!modelo.validos)return <TabelaRegistros dados={dados} formatar={formatar}/>;
   if(!modelo.validos||modelo.conflito)return <div>
     <p className="radar-data-notice">{!modelo.validos?"A disposição matricial não foi informada (linha_tabela e coluna_tabela).":"A disposição matricial contém coordenadas ausentes, duplicadas ou cabeçalhos inconsistentes."} Os registros publicados são apresentados abaixo sem reorganização das células.</p>
     <TabelaRegistros dados={dados} formatar={formatar}/>
@@ -1767,7 +1792,7 @@ function TabelaIndicador({ dados, formatar }: { dados: DadoEixo01[]; formatar: (
     </div>
     <div className="radar-data-table-wrap radar-table-standalone" style={{overflowX:"auto",maxWidth:"100%"}}>
       <table><thead><tr>{cabecalhos.map((c,i)=><th key={i} aria-sort={ordem?.coluna===i?(ordem.sentido===1?"ascending":"descending"):"none"}><button type="button" onClick={()=>{setOrdem(o=>({coluna:i,sentido:o?.coluna===i?-o.sentido:1}));}} style={{background:"none",border:0,color:"inherit",font:"inherit",cursor:"pointer",textAlign:"left"}}>{c} {ordem?.coluna===i?(ordem.sentido===1?"↑":"↓"):"↕"}</button></th>)}</tr></thead>
-      <tbody>{linhas.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j} style={{whiteSpace:"normal"}}>{v || "—"}</td>)}</tr>)}</tbody></table>
+      <tbody>{linhas.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j} style={{whiteSpace:"pre-line",overflowWrap:"anywhere"}}>{v || "—"}</td>)}</tr>)}</tbody></table>
     </div>
     {!linhas.length && <p>Nenhum registro encontrado.</p>}
     <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center",justifyContent:"flex-end",marginTop:12}}>
@@ -1799,6 +1824,7 @@ function tipoVisualizacaoDicionario(valor?:string):string{
 // solicitadas na revisão editorial. Remover a exceção quando o dicionário for atualizado.
 function tipoIndicador(indicador:Indicador & {tipo_visualizacao?:string}):string{
   const tipo=tipoVisualizacaoDicionario(indicador.tipo_visualizacao);
+  if(tipo==="tabela")return tipo;
   return TEXTOS_REVISAO[indicador.indicador_id]&&tipo!=="texto"&&tipo!=="cards"?"texto":tipo;
 }
 function ehCard(tipo:string):boolean{return tipo==="texto"||tipo==="cards";}
@@ -2081,8 +2107,8 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   useEffect(()=>{setAlvoPeriodo(document.getElementById("radar-periodo-tags"));},[indicador.indicador_id]);
   const [visao,setVisao]=useState<"atual"|"historico">("atual");
   const registrosOriginais=dados.filter(d=>d.id_indicador===indicador.indicador_id);
-  const registros=aba==="grafico"?normalizarRotulosEtarios(registrosOriginais,indicador.titulo):registrosOriginais;
   const tipo=tipoIndicador(indicador);
+  const registros=aba==="grafico"&&tipo!=="tabela"?normalizarRotulosEtarios(registrosOriginais,indicador.titulo):registrosOriginais;
   if(aba==="grafico"&&ehCard(tipo))return <CardsIndicador indicador={indicador} dados={registrosOriginais} tipo={tipo}/>;
   const historicoOriginal=registros.filter(d=>d.tipo_valor!=="texto" && String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)) && d.periodo.trim());
   const patrulha=aba==="grafico"&&indicador.indicador_id==="2.5.6"?prepararPatrulhaPorZona(historicoOriginal):null;
@@ -2102,10 +2128,10 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   const comparativoRaca=tipoRaca&&aba==="grafico"?prepararComparativoMulheresPorRaca(dados,historicoOriginal,indicadores,tipoRaca):null;
   const comparativoNaPrincipal=temHistorico&&["linhas","comparativo"].includes(tipo)&&comparativoRaca!==null&&comparativoRaca.principal.length>0;
   const generoNaPrincipal=temHistorico&&["linhas","comparativo"].includes(tipo)&&["8.3.1","8.3.3","8.5.1"].includes(indicador.indicador_id);
-  const comparacaoAnual=aba==="grafico" && INDICADORES_COMPARACAO_ANUAL.has(indicador.indicador_id) && historicoOriginal.length>0;
+  const comparacaoAnual=aba==="grafico" && tipo!=="tabela" && INDICADORES_COMPARACAO_ANUAL.has(indicador.indicador_id) && historicoOriginal.length>0;
   const orientacaoAnual=orientacaoBarrasAnual(tipo);
   const mostrarHistorico=temHistorico && visao==="historico";
-  const periodos=Array.from(new Set(registros.filter(d=>String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean)))
+  const periodos=Array.from(new Set(registros.filter(d=>tipo==="tabela"||(String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)))).map(d=>d.periodo.trim()).filter(Boolean)))
     .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
   const temporal=!ehMapa && ["linhas","comparativo"].includes(tipo);
   const permite=aba==="grafico" && !["tabela","texto"].includes(tipo) && periodos.length>1;
@@ -3063,7 +3089,7 @@ export default function RadarClient({
                         className={abaVisualizacao === "tabela" ? "active" : ""} onClick={() => setAbaVisualizacao("tabela")}>Tabela</button>
                     </div>}
                     <div className="radar-indicator-preview" id="indicador-conteudo" role={exibirAbas?"tabpanel":undefined} aria-labelledby={exibirAbas?(abaVisualizacao==="grafico"?"indicador-aba-grafico":"indicador-aba-tabela"):undefined} key={`${selecionado.indicador_id}-${abaVisualizacao}`}>
-                      {(abaVisualizacao === "tabela" || selecionado.tipo_visualizacao?.trim().toLowerCase() === "tabela") && (
+                      {(abaVisualizacao === "tabela" || tipoSelecionado === "tabela") && (
                         <div className="radar-table-update">
                           <strong>Última atualização:</strong>{" "}
                           {selecionado.atualizado_em
