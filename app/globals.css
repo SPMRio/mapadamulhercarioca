@@ -878,7 +878,7 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 .radar-editorial-meta{display:block;font-size:12px;font-weight:500;color:#63718a;margin-bottom:12px}
 .radar-editorial-paragraphs{display:grid;gap:14px;max-width:100%;min-width:0}
 .radar-editorial-paragraphs p,.radar-world-card .radar-editorial-paragraphs p{font-size:16px;font-weight:400;line-height:1.65;color:#13335a;margin:0;white-space:pre-line;overflow-wrap:anywhere}
-.radar-editorial-grid.is-single .radar-editorial-paragraphs{max-width:94ch}
+.radar-editorial-grid.is-single .radar-editorial-paragraphs{width:100%;max-width:100%}
 @media(max-width:850px){.radar-editorial-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.radar-editorial-content{padding:14px;gap:14px}.radar-editorial-card{padding:18px}.radar-editorial-paragraphs p,.radar-world-card .radar-editorial-paragraphs p{font-size:15px}}
 
