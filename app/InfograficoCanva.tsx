@@ -133,7 +133,15 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
               "--arte-unidade": `${100 / painel.w}cqw`,
               aspectRatio: `${painel.w} / ${painel.h}`,
             } as CSSProperties}>
-              {arte.camadas.map((item, i) => {
+              {arte.camadas.map((camada, i) => {
+                // A moldura lilás final tinha 170,29 unidades e ultrapassava o
+                // limite da página, cortando os cantos inferiores. Encerra
+                // a moldura após o conteúdo, com a mesma margem interna.
+                const molduraFinalViolencia = arte.titulo === "VIOLÊNCIA 3" &&
+                  i === 84 && camada.box?.cor === "#c488f4" && camada.y === 663.3;
+                const item = molduraFinalViolencia
+                  ? { ...camada, h: 790 - camada.y }
+                  : camada;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
                 const xTexto = item.x + (item.r || alinhamento === "center" ? item.w / 2
