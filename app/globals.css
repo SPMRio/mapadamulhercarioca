@@ -574,7 +574,7 @@ strong,b{font-weight:500}
 .portal-divider-bottom{background-image:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABeQAAAAdCAYAAADLnWweAAAACXBIWXMAAAsSAAALEgHS3X78AAACEklEQVR4nO3YMWtTURjH4TdpxDs1t1AKBUtjHSx2aXFxszg59Dv5VfwYumV0cXRwC7RgYkK4GGoaiuhQCoIOJeJ7THye7T3TfzrDr/Xi7fg0Ik4DAP4xm9eteu+yfRwRMWlG9XQ2qSMiNs4/NZ3BeVN2Hatoq+r2Sm8A7ubo4ag67I2r2/tk92Bl//3FfOdqODgblt4BACylX3oAa+V1J25i/KvCQwDgF1/ufY8P9bebo96OiO2IiLj4PNgfXrwvNwyAv+7waB4vn1399PKxW2zMH5pNn8RwcPa49A4AYCnPSw9grfTbpRcAAAAAAMD/QJAHAAAAAIAEgjwAAAAAACQQ5AEAAAAAIIEgDwAAAAAACQR5AAAAAABIIMgDAAAAAEACQR4AAAAAABII8gAAAAAAkECQBwAAAACABII8AAAAAAAkEOQBAAAAACCBIA8AAAAAAAkEeQAAAAAASCDIAwAAAABAAkEeAAAAAAASCPIAAAAAAJBAkAcAAAAAgASCPAAAAAAAJBDkAQAAAAAggSAPAAAAAAAJBHkAAAAAAEggyAMAAAAAQAJBHgAAAAAAEgjyAAAAAACQQJAHAAAAAIAEnYjolx4BAL+zed2q9y7bxxERk2ZUT2eTOiJif3G/efTgaVN2Hatoq+r2Sm8A7mbj66h6825c3d4nuwcr++8v5jtXETEsvQMAWEq/9ADWyuAHAx5GitYsozEAAAAASUVORK5CYII=");background-color:#c488f4}
 main>.dashboard{border-top:0}
 main>.dashboard>.sidebar{background:#6d2dad;color:#fff;padding:48px 16px}
-main>.dashboard>.sidebar>p{font-size:18px;font-weight:900;letter-spacing:0;color:#fff;margin:0 0 26px}
+main>.dashboard>.sidebar>p{font-size:16px;font-weight:900;letter-spacing:0;color:#fff;margin:0 0 26px}
 main>.dashboard>.sidebar .theme-list{gap:12px}
 main>.dashboard>.sidebar .theme-list>button{position:relative;border:0;border-radius:8px;min-height:48px;padding:15px 10px;color:#fff;font-size:16px;font-weight:500;line-height:1.35}
 main>.dashboard>.sidebar .theme-list>button:not(.active)::after{content:"";position:absolute;bottom:-6px;left:36px;right:10px;height:1px;background:#ffffff38}
@@ -621,9 +621,9 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 @media(max-width:560px){
  .portal-hero.intro{min-height:460px;padding:30px 22px}
  .portal-hero.intro::before{background-position:58% center}
- .portal-hero .intro-content>p{font-size:16px;max-width:100%}
+ .portal-hero .intro-content>p{font-size:18px;max-width:100%}
  .portal-axis-title.section-title h2{font-size:28px}
- section[aria-label="Explorar indicadores do eixo"]>.radar-explorer-heading h3{font-size:24px}
+ section[aria-label="Explorar indicadores do eixo"]>.radar-explorer-heading h3{font-size:26px}
  .portal-footer#sobre{padding:28px 22px;gap:18px}
 }
 @media print{.portal-hero.intro{min-height:0;color:#17385f;background:#fff;padding:20px}.portal-hero.intro::before{display:none}.portal-hero .intro-content>p,.portal-title-fallback>span:first-child{color:#17385f}.portal-brand .spm-official-logo{filter:none}.portal-explore,.portal-divider{display:none}}
@@ -636,24 +636,24 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 .portal-hero .portal-title-art{display:block;position:absolute;width:121.608%;height:auto;max-width:none;left:-8.543%;top:-23.611%}
 .portal-hero .intro-content>p{max-width:650px}
 .portal-hero .portal-explore{display:inline-flex;margin-top:34px;padding:0;background:transparent;border-radius:999px;max-width:100%;line-height:0}
-.portal-hero .portal-explore-art{display:block;width:300px;max-width:100%;height:auto}
+.portal-hero .portal-explore-art{display:block;width:236px;max-width:100%;height:auto}
 .portal-divider{width:100%;height:clamp(12px,1.5vw,24px);overflow:hidden;line-height:0;background-size:100% 100%;background-repeat:no-repeat}
 .portal-divider-top{background:linear-gradient(90deg,#42b9eb 0 58.02%,#c488f4 58.02% 68.40%,#13335a 68.40% 79.59%,#fad049 79.59% 83.14%,#6d2dad 83.14% 100%)}
 .portal-divider-bottom{background:linear-gradient(90deg,#42b9eb 0 28.65%,#13335a 28.65% 53.78%,#fad049 53.78% 57.16%,#c488f4 57.16% 100%)}
-section[aria-label="Explorar indicadores do eixo"]>.radar-explorer-heading span{font-size:16px;line-height:1.25;letter-spacing:.03em;color:#217b9b}
+section[aria-label="Explorar indicadores do eixo"]>.radar-explorer-heading span{font-size:12px;font-weight:400;line-height:1.25;letter-spacing:.03em;color:#217b9b}
 section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger::after{width:14px;height:14px;background:none;border:solid #13335a;border-width:0 4px 4px 0;transform:translateY(-3px) rotate(45deg);margin-right:5px}
 section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open::after{transform:translateY(3px) rotate(225deg)}
 @media(max-width:900px){
  .portal-hero.intro{padding:24px 24px 44px}
  .portal-hero .portal-title{width:clamp(245px,46vw,390px)}
- .portal-hero .portal-explore-art{width:280px}
+ .portal-hero .portal-explore-art{width:236px}
 }
 @media(max-width:560px){
  .portal-hero.intro{padding:20px 22px 36px}
  .portal-hero .portal-brand{margin-bottom:20px}
  .portal-hero .portal-title{width:min(100%,320px);margin-bottom:22px}
  .portal-hero .portal-explore{margin-top:26px}
- .portal-hero .portal-explore-art{width:260px}
+ .portal-hero .portal-explore-art{width:236px}
 }
 
 /* Alinhamento do cabeçalho e rodapé conforme o guia da Comunicação. */
@@ -663,8 +663,8 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
  .portal-hero .portal-title{margin:0 0 28px}
  .portal-footer#sobre{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px;min-height:210px;padding:44px 3.5vw}
  .portal-footer#sobre>div:first-child{justify-self:start;line-height:1.25;font-size:26px}
- .portal-footer#sobre>p{justify-self:center;width:100%;max-width:365px;margin:0;font-size:clamp(12px,.9vw,16px);font-weight:400;line-height:1.45;text-align:left;color:#f0e5f9}
- .portal-footer#sobre .footer-links{justify-self:end;justify-content:center;align-items:flex-start;gap:14px;margin:0;font-size:clamp(12px,.9vw,16px);font-weight:400;line-height:1.4;color:#64cbea}
+ .portal-footer#sobre>p{justify-self:center;width:100%;max-width:365px;margin:0;font-size:12px;font-weight:400;line-height:1.45;text-align:left;color:#f0e5f9}
+ .portal-footer#sobre .footer-links{justify-self:end;justify-content:center;align-items:flex-start;gap:14px;margin:0;font-size:12px;font-weight:400;line-height:1.4;color:#64cbea}
  .portal-footer#sobre .footer-links a:focus-visible{outline:2px solid #fad049;outline-offset:4px}
 }
 @media screen and (max-width:900px){
