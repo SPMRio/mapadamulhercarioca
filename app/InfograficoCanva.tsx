@@ -287,6 +287,20 @@ function revisarCamadaMeninas(titulo: string, i: number, camada: Camada): Camada
   return camada;
 }
 
+// Saúde: enquadra o laço inteiro e padroniza os títulos sem alterar os dados.
+function revisarCamadaSaude(titulo: string, i: number, camada: Camada): Camada {
+  if (titulo !== "SAÚDE") return camada;
+  if (i === 11 && camada.media) {
+    // A imagem original tem proporção 120:200. Exibe inteira no espaço
+    // entre a divisória e as caixas de números, sem avançar sobre os textos.
+    const w = 36, h = 60;
+    return {...camada,x:283,y:104,w,h,media:{...camada.media,x:0,y:0,w,h}};
+  }
+  if ([17,22,41,60,69].includes(i) && camada.text)
+    return {...camada,text:camada.text.map(t=>({...t,t:t.t.replace(/^\s*\p{Ll}/u,c=>c.toLocaleUpperCase("pt-BR")).replace(/\b(?:hiv|rmm)\b/gi,c=>c.toUpperCase())}))};
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -349,7 +363,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaCuidados(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase))));
+                const item = revisarCamadaCuidados(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase)))));
                 if (!item) return null;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
