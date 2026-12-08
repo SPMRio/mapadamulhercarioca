@@ -40,20 +40,25 @@ const artePorEixo = paginas as Record<string, Pagina[]>;
 const escala = (px: number) => `calc(var(--arte-unidade) * ${px})`;
 
 function TextoDaArte({ texto }: { texto: Texto[] }) {
+  const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
     {texto.map((linha, i) => {
       const style: CSSProperties = {
         color: linha.c,
         fontSize: escala(linha.s),
-        fontWeight: texto.some(t => /\bfonte\s*:/i.test(t.t)) ? Math.max(700, linha.w) : linha.w,
+        fontWeight: temFonte ? 400 : linha.w,
         lineHeight: Math.min(linha.h || 1.15, 1.25),
         letterSpacing: linha.k ? `${linha.k}em` : undefined,
         fontStyle: linha.i ? "italic" : undefined,
         textDecoration: linha.u ? "underline" : undefined,
       };
+      const conteudo = temFonte
+        ? linha.t.split(/(\bfontes?)(?=\s*:)/gi).map((parte, j) =>
+            j % 2 === 1 ? <span key={j} style={{ fontWeight: 700 }}>{parte}</span> : parte)
+        : linha.t;
       return linha.link
-        ? <a key={i} style={style} href={linha.link} target="_blank" rel="noopener noreferrer">{linha.t}</a>
-        : <span key={i} style={style}>{linha.t}</span>;
+        ? <a key={i} style={style} href={linha.link} target="_blank" rel="noopener noreferrer">{conteudo}</a>
+        : <span key={i} style={style}>{conteudo}</span>;
     })}
   </div>;
 }
