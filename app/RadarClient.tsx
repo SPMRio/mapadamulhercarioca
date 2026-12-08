@@ -2165,20 +2165,25 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
       : d.periodo.trim() === selecionado)
     : registros;
   const ano = periodoPorAno ? Number(selecionado) : undefined;
-  return <>
-    {temHistorico && <div className="radar-period-mode" role="group" aria-label="Visualização temporal">
-      <button type="button" className={visao==="atual"?"active":""} aria-pressed={visao==="atual"} onClick={()=>setVisao("atual")}>Visualização principal</button>
-      <button type="button" className={visao==="historico"?"active":""} aria-pressed={visao==="historico"} onClick={()=>setVisao("historico")}>Evolução histórica</button>
-    </div>}
-    {aba==="grafico" && (periodoPorAno || (!mostrarHistorico && !comparativoNaPrincipal && !generoNaPrincipal && (!comparacaoAnual||periodos.length===1))) && alvoPeriodo && periodos.length>0 && createPortal(
-      periodos.length===1 ? <span style={{display:"inline-flex",alignItems:"center",background:"#f2edf7",color:"#17365a",borderRadius:18,padding:"8px 14px",fontSize:12,fontWeight:600}}>{exibirPeriodo(periodos[0])}</span> :
-      permite ? <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+  const seletorPeriodo = permite ? <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
         <label htmlFor="radar-periodo-principal" style={{fontSize:12,fontWeight:600,color:"#17365a"}}>{opcoesPeriodo.every(p=>/^\d{4}$/.test(p))?"Selecione o ano":"Selecione o período"}</label>
         <select id="radar-periodo-principal" style={{width:"auto",maxWidth:"100%",height:34,border:"1px solid #ded2eb",borderRadius:18,padding:"0 12px",background:"#f2edf7",color:"#17365a",font:"inherit",fontSize:12,fontWeight:600,cursor:"pointer"}} value={selecionado} onChange={e=>setEscolha(e.target.value)}>
           {todosPeriodos&&<option value="__todos__">Todos os períodos</option>}
           {opcoesPeriodo.map(p=><option key={p} value={p}>{exibirPeriodo(p)}</option>)}
         </select>
-      </div>:null,alvoPeriodo)}
+      </div> : null;
+  const modos = temHistorico && <div className="radar-period-mode" role="group" aria-label="Visualização temporal">
+      <button type="button" className={visao==="atual"?"active":""} aria-pressed={visao==="atual"} onClick={()=>setVisao("atual")}>Visualização principal</button>
+      <button type="button" className={visao==="historico"?"active":""} aria-pressed={visao==="historico"} onClick={()=>setVisao("historico")}>Evolução histórica</button>
+    </div>;
+  return <>
+    {periodoPorAno ? <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",columnGap:16,rowGap:8,padding:"0 12px 12px"}}>
+      <div style={{paddingTop:12}}>{seletorPeriodo}</div>
+      {modos}
+    </div> : modos}
+    {aba==="grafico" && !periodoPorAno && !mostrarHistorico && !comparativoNaPrincipal && !generoNaPrincipal &&
+      (!comparacaoAnual || periodos.length===1) && alvoPeriodo && periodos.length>0 && createPortal(
+      periodos.length===1 ? <span style={{display:"inline-flex",alignItems:"center",background:"#f2edf7",color:"#17365a",borderRadius:18,padding:"8px 14px",fontSize:12,fontWeight:600}}>{exibirPeriodo(periodos[0])}</span> : seletorPeriodo, alvoPeriodo)}
     {mostrarHistorico&&patrulha ? <>
       {patrulha.calculados.length>0&&<p className="radar-history-note">Total calculado pela soma das quatro zonas com dados publicados em {patrulha.calculados.sort((a,b)=>ordenarPeriodo(a)-ordenarPeriodo(b)).map(exibirPeriodo).join(", ")}.</p>}
       {patrulha.ausentes.length>0&&<p className="radar-history-note">Não há total comparável para {patrulha.ausentes.map(exibirPeriodo).join(", ")}; não foram somados recortes incompletos ou divergentes.</p>}
