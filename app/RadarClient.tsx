@@ -1725,6 +1725,19 @@ function formatarDadoIndicador(d: DadoEixo01): string {
     return n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 }
 
+// O dicionário é a autoridade sobre o tipo da visualização principal.
+function tipoVisualizacaoDicionario(valor?:string):string{
+  const t=(valor??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[\s-]+/g,"_");
+  if(["barras_verticais","barra_vertical","barras_vertical","vertical","colunas","coluna","grafico_de_barras_verticais"].includes(t))return "barras";
+  if(["barras_horizontais","barra_horizontal","barras_horizontal","horizontal","grafico_de_barras_horizontais"].includes(t))return "barras_horizontais";
+  return t;
+}
+function orientacaoBarrasAnual(tipo:string):"vertical"|"horizontal"|null{
+  if(["barras","barras_uf","barras_populacao"].includes(tipo))return "vertical";
+  if(tipo==="barras_horizontais")return "horizontal";
+  return null;
+}
+
 const INDICADORES_COMPARACAO_ANUAL = new Set(["2.5.1","2.5.2","2.5.3","2.5.6","2.6.1","2.6.2","2.6.3","2.6.4","2.6.5","2.6.6","2.6.7","2.6.8"]);
 function prepararComparacaoAnual(dados:DadoEixo01[]){
   const paineis=new Map<string,{nome:string;grupos:Map<string,{nome:string;periodos:Map<string,DadoEixo01>}>}>();
@@ -1751,12 +1764,55 @@ function prepararComparacaoAnual(dados:DadoEixo01[]){
   }
   return {paineis:[...paineis.values()],conflitos:conflitos.size};
 }
-function ComparacaoAnual({dados,titulo}:{dados:DadoEixo01[];titulo:string}){
+function ComparacaoAnual({dados,titulo,orientacao}:{dados:DadoEixo01[];titulo:string;orientacao:"vertical"|"horizontal"}){
   const {paineis,conflitos}=prepararComparacaoAnual(dados);
   const periodos=[...new Set(dados.filter(d=>String(d.valor).trim()!==""&&Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean))].sort((a,b)=>ordenarPeriodo(a)-ordenarPeriodo(b)||a.localeCompare(b,"pt-BR",{numeric:true}));
   const cores=coresPorCategoria(periodos);
   const cor=(p:string)=>cores[periodos.indexOf(p)]??"#6D2DAD";
   if(!paineis.length)return <p className="radar-history-empty">Não há dados numéricos publicados para este indicador.</p>;
+  if(orientacao==="vertical")return <div className="radar-grouped-root radar-annual-vertical" role="region" aria-label={titulo}>
+    <div className="radar-view-legend">{periodos.map(p=><span key={p} className="radar-grouped-legend"><i style={{background:cor(p)}} aria-hidden="true"/>{exibirPeriodo(p)}</span>)}</div>
+    {paineis.map((painel,i)=>{
+      const grupos=[...painel.grupos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
+      const linhas=grupos.flatMap(g=>[...g.periodos.values()]);
+      if(!linhas.length)return <p key={i} className="radar-history-empty">Sem valores comparáveis publicados.</p>;
+      const max=Math.max(0,...linhas.map(d=>valorExibicao(d)));
+      const bruto=max>0?max/4:1;
+      const potencia=10**Math.floor(Math.log10(bruto));
+      const n=bruto/potencia;
+      const teto=Math.max(max,(n<=1?1:n<=2?2:n<=5?5:10)*potencia*4);
+      const formato=(v:number)=>v.toLocaleString("pt-BR",{maximumFractionDigits:6})+(linhas.every(ehPercentual)?"%":"");
+      // Uma coluna por ano no caso simples; com recortes, agrupa anos por região ou categoria.
+      const simples=grupos.length===1;
+      const colunas=simples?periodos.map(p=>({nome:exibirPeriodo(p),anos:[p],valores:grupos[0].periodos})):grupos.map(g=>({nome:g.nome,anos:periodos,valores:g.periodos}));
+      return <section key={i} className="radar-annual-panel">
+        {paineis.length>1&&<strong>{painel.nome||"Valores"}</strong>}
+        <div className="radar-grouped-scroll" tabIndex={0} role="region" aria-label="Comparação anual em barras verticais">
+          <div className="radar-grouped-chart" style={{minWidth:undefined}}>
+            <div className="radar-grouped-plot">
+              {[0,1,2,3,4].map(t=><div className="radar-grouped-gridline" key={t} style={{bottom:`${t*25}%`}}><span>{formato(teto*t/4)}</span></div>)}
+              <div className="radar-grouped-categories">
+                {colunas.map((g,j)=>{
+                  const itens=g.anos.flatMap(p=>{const d=g.valores.get(p);return d?[{serie:exibirPeriodo(p),cor:cor(p),periodo:"",valor:formatarDadoIndicador(d)}]:[];});
+                  return <CategoriaComTooltip key={j} rotulo={g.nome} itens={itens}>
+                    <div className="radar-grouped-bars">
+                      {g.anos.map(p=>{const d=g.valores.get(p);return <div className="radar-grouped-bar-slot radar-annual-slot" key={p}>
+                        {d&&<div className="radar-grouped-bar" style={{height:`${Math.max(0,valorExibicao(d))/teto*100}%`,backgroundColor:cor(p),minHeight:valorExibicao(d)===0?0:undefined}}>
+                          <span className="radar-annual-value">{formatarDadoIndicador(d)}</span>
+                        </div>}
+                      </div>;})}
+                    </div>
+                    <span className="radar-grouped-label">{g.nome}</span>
+                  </CategoriaComTooltip>;
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>;
+    })}
+    {conflitos>0&&<p className="radar-data-notice">Alguns períodos têm registros divergentes no mesmo recorte. Esses valores não foram combinados.</p>}
+  </div>;
   return <div className="radar-horizontal-chart radar-annual-chart" role="region" aria-label={titulo}>
     <div className="radar-view-legend">{periodos.map(p=><span key={p} className="radar-grouped-legend"><i style={{background:cor(p)}} aria-hidden="true"/>{exibirPeriodo(p)}</span>)}</div>
     {paineis.map((painel,i)=>{
@@ -1797,7 +1853,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   const [visao,setVisao]=useState<"atual"|"historico">("atual");
   const registrosOriginais=dados.filter(d=>d.id_indicador===indicador.indicador_id);
   const registros=aba==="grafico"?normalizarRotulosEtarios(registrosOriginais,indicador.titulo):registrosOriginais;
-  const tipo=(indicador.tipo_visualizacao??"").trim().toLowerCase();
+  const tipo=tipoVisualizacaoDicionario(indicador.tipo_visualizacao);
   const historicoOriginal=registros.filter(d=>d.tipo_valor!=="texto" && String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)) && d.periodo.trim());
   const populacaoHistorica=tipo==="linhas"?prepararLinhasPopulacao(historicoOriginal,indicador.titulo):null;
   const historico=populacaoHistorica?[...populacaoHistorica.totais,...populacaoHistorica.idades]:historicoOriginal;
@@ -1807,17 +1863,18 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
     if(!gruposHistoricos.has(chave)) gruposHistoricos.set(chave,new Set());
     gruposHistoricos.get(chave)!.add(d.periodo.trim());
   }
-  const ehMapa=["mapa","mapa_ra"].includes(tipo)||possuiTerritoriosRA(registros);
+  const ehMapa=["mapa","mapa_ra"].includes(tipo)||(!tipo&&possuiTerritoriosRA(registros));
   const temHistorico=aba==="grafico" && !ehMapa && !populacaoHistorica && Array.from(gruposHistoricos.values()).some(p=>p.size>=2);
   const tipoRaca=tipoComparativoRaca(indicador.titulo);
   const comparativoRaca=tipoRaca&&aba==="grafico"?prepararComparativoMulheresPorRaca(dados,historicoOriginal,indicadores,tipoRaca):null;
-  const comparativoNaPrincipal=temHistorico&&comparativoRaca!==null&&comparativoRaca.principal.length>0;
-  const generoNaPrincipal=temHistorico&&["8.3.1","8.3.3","8.5.1"].includes(indicador.indicador_id);
+  const comparativoNaPrincipal=temHistorico&&["linhas","comparativo"].includes(tipo)&&comparativoRaca!==null&&comparativoRaca.principal.length>0;
+  const generoNaPrincipal=temHistorico&&["linhas","comparativo"].includes(tipo)&&["8.3.1","8.3.3","8.5.1"].includes(indicador.indicador_id);
   const comparacaoAnual=aba==="grafico" && INDICADORES_COMPARACAO_ANUAL.has(indicador.indicador_id) && historicoOriginal.length>0;
+  const orientacaoAnual=orientacaoBarrasAnual(tipo);
   const mostrarHistorico=temHistorico && visao==="historico";
   const periodos=Array.from(new Set(registros.filter(d=>String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean)))
     .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
-  const temporal=!possuiTerritoriosRA(registros) && !["mapa","mapa_ra"].includes(tipo) && ["linhas","comparativo"].includes(tipo);
+  const temporal=!ehMapa && ["linhas","comparativo"].includes(tipo);
   const permite=aba==="grafico" && !["tabela","texto"].includes(tipo) && periodos.length>1;
   const selecionado=(periodos.includes(escolha)||(temporal&&escolha==="__todos__"))?escolha:temporal?"__todos__":periodos[0];
   const recorte=permite && selecionado!=="__todos__" ? registros.filter(d=>d.periodo.trim()===selecionado):registros;
@@ -1835,7 +1892,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
           {periodos.map(p=><option key={p} value={p}>{exibirPeriodo(p)}</option>)}
         </select>
       </div>:null,alvoPeriodo)}
-    {mostrarHistorico ? <HistoricoIndicador key="historico" dados={comparativoNaPrincipal&&comparativoRaca?comparativoRaca.historico:historico} formatar={formatarDadoIndicador} comparativoRaca={comparativoNaPrincipal} temTotal={comparativoRaca?.temTotal??true} compacto={generoNaPrincipal} individualInicial={generoNaPrincipal||(comparativoNaPrincipal&&!(comparativoRaca?.temTotal))} avisarTotal={tipoRaca!=="ocupadas"} /> : comparativoNaPrincipal&&comparativoRaca ? <HistoricoIndicador key="principal-raca" dados={comparativoRaca.principal} formatar={formatarDadoIndicador} comparativoRaca principal /> : generoNaPrincipal ? <HistoricoIndicador key="principal-genero" dados={historico} formatar={formatarDadoIndicador} compacto principal /> : comparacaoAnual ? <ComparacaoAnual dados={historicoOriginal} titulo={indicador.titulo} /> : <VisualizacaoEixo1 indicador={indicador} dados={recorte} aba={aba} />}
+    {mostrarHistorico ? <HistoricoIndicador key="historico" dados={comparativoNaPrincipal&&comparativoRaca?comparativoRaca.historico:historico} formatar={formatarDadoIndicador} comparativoRaca={comparativoNaPrincipal} temTotal={comparativoRaca?.temTotal??true} compacto={generoNaPrincipal} individualInicial={generoNaPrincipal||(comparativoNaPrincipal&&!(comparativoRaca?.temTotal))} avisarTotal={tipoRaca!=="ocupadas"} /> : comparativoNaPrincipal&&comparativoRaca ? <HistoricoIndicador key="principal-raca" dados={comparativoRaca.principal} formatar={formatarDadoIndicador} comparativoRaca principal /> : generoNaPrincipal ? <HistoricoIndicador key="principal-genero" dados={historico} formatar={formatarDadoIndicador} compacto principal /> : comparacaoAnual&&orientacaoAnual ? <ComparacaoAnual dados={historicoOriginal} titulo={indicador.titulo} orientacao={orientacaoAnual} /> : comparacaoAnual&&["linhas","comparativo","barras_empilhadas","cards"].includes(tipo) ? <VisualizacaoEixo1 indicador={indicador} dados={registros} aba={aba} /> : comparacaoAnual&&periodos.length>1&&!["texto","tabela"].includes(tipo) ? <div className="radar-annual-panels">{[...periodos].reverse().map(p=><section key={p}><h4>{exibirPeriodo(p)}</h4><VisualizacaoEixo1 indicador={indicador} dados={registros.filter(d=>d.periodo.trim()===p)} aba={aba}/></section>)}</div> : <VisualizacaoEixo1 indicador={indicador} dados={recorte} aba={aba} />}
   </>;
 }
 
@@ -2085,14 +2142,9 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const [fatiaAtiva, setFatiaAtiva] = useState<number | null>(null);
   const registros = dados.filter(d => d.id_indicador === indicador.indicador_id);
   const validos = registros.filter(d => String(d.valor).trim() !== "" && Number.isFinite(Number(d.valor)));
-  const tipoCadastrado = (indicador.tipo_visualizacao || "").trim().toLowerCase();
-  // Para este eixo, a apresentação solicitada prevalece sobre metadados ainda não republicados.
-  // O catálogo continua disponível para os outros indicadores.
-  const tipo = indicador.indicador_id === "1.2.3" ? "pizza"
-    : ["1.2.2", "1.2.5"].includes(indicador.indicador_id) ? "barras"
-    : tipoCadastrado;
+  const tipo = tipoVisualizacaoDicionario(indicador.tipo_visualizacao);
   const fmt = formatarDadoIndicador;
-  if (aba==="grafico" && (["mapa","mapa_ra"].includes(tipo) || possuiTerritoriosRA(validos))) return <MapasRegioesAdministrativas dados={validos} formatar={fmt} />;
+  if (aba==="grafico" && (["mapa","mapa_ra"].includes(tipo) || (!tipo && possuiTerritoriosRA(validos)))) return <MapasRegioesAdministrativas dados={validos} formatar={fmt} />;
   if (tipo === "tabela") return <TabelaIndicador dados={registros} formatar={fmt} />;
   if (tipo === "texto" && aba === "grafico") return (
     <div className="radar-world-grid">
