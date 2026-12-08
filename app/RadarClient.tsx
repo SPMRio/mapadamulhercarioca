@@ -1639,21 +1639,86 @@ function prepararLinhasPopulacao(dados:DadoEixo01[],titulo:string) {
 }
 function GraficoColunasPorIdade({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}){
   const categorias=Array.from(new Set(dados.map(d=>d.categoria_recorte))).sort((a,b)=>(inicioFaixaEtaria(a)??Infinity)-(inicioFaixaEtaria(b)??Infinity));
-  const series=Array.from(new Set(dados.map(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado]))));
-  const nomes=series.map(k=>{const d=dados.find(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado])===k)!;return d.serie_subrecorte||d.territorio||"Total";});
+  const chaveSerie=(d:DadoEixo01)=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado]);
+  const series=Array.from(new Set(dados.map(chaveSerie)));
+  const nomes=series.map(k=>{const d=dados.find(d=>chaveSerie(d)===k)!;return d.serie_subrecorte||d.territorio||"Total";});
   const cores=coresPorCategoria(nomes);
   const {piso,teto,marcas,formatar:fmt}=escalaLinhas([0,...dados.map(valorExibicao)],dados.every(ehPercentual));
   const larguraGrupo=740/Math.max(1,categorias.length);
   const largura=Math.min(34,larguraGrupo*.78/Math.max(1,series.length));
   const x=(i:number)=>82+(i+.5)*larguraGrupo;
   const y=(v:number)=>320-(v-piso)/(teto-piso)*270;
+  const [hover,setHover]=useState<string|null>(null);
+  const [foco,setFoco]=useState<string|null>(null);
+  const ativa=hover??foco;
+  const svgRef=useRef<SVGSVGElement>(null);
+  const caixa=useRef<HTMLDivElement>(null);
+  const [posicao,setPosicao]=useState<{x:number;y:number}|null>(null);
+  const grupos=categorias.map((categoria,j)=>({
+    categoria,j,
+    itens:series.flatMap((k,i)=>{
+      const matches=dados.filter(d=>chaveSerie(d)===k&&d.categoria_recorte===categoria);
+      if(matches.length!==1)return [];
+      const d=matches[0];
+      return [{chave:k,i,serie:nomes[i],cor:cores[i],periodo:exibirPeriodo(d.periodo),valor:formatar(d),numero:valorExibicao(d)}];
+    })
+  }));
+  const grupoAtivo=grupos.find(g=>g.categoria===ativa&&g.itens.length);
+  const periodos=[...new Set(grupoAtivo?.itens.map(item=>item.periodo)??[])];
+  const periodoComum=periodos.length===1?periodos[0]:"";
+  useLayoutEffect(()=>{
+    if(!grupoAtivo)return;
+    const localizar=()=>{
+      if(!svgRef.current||!caixa.current)return;
+      const grupo=svgRef.current.querySelector<SVGGElement>(`[data-age-index="${grupoAtivo.j}"]`);
+      if(!grupo)return;
+      const barras=Array.from(grupo.querySelectorAll<SVGRectElement>(".radar-age-bar")).map(b=>b.getBoundingClientRect());
+      if(!barras.length)return;
+      const left=Math.min(...barras.map(b=>b.left)),right=Math.max(...barras.map(b=>b.right));
+      const top=Math.min(...barras.map(b=>b.top)),bottom=Math.max(...barras.map(b=>b.bottom));
+      if(bottom<0||top>window.innerHeight||right<0||left>window.innerWidth){setPosicao(null);return;}
+      const tamanho=caixa.current.getBoundingClientRect(),margem=12;
+      const px=Math.max(margem,Math.min((left+right-tamanho.width)/2,window.innerWidth-tamanho.width-margem));
+      const acima=top-tamanho.height-margem;
+      const py=Math.max(margem,Math.min(acima>=margem?acima:bottom+margem,window.innerHeight-tamanho.height-margem));
+      setPosicao({x:px,y:py});
+    };
+    localizar();
+    window.addEventListener("resize",localizar);
+    window.addEventListener("scroll",localizar,true);
+    return()=>{window.removeEventListener("resize",localizar);window.removeEventListener("scroll",localizar,true);};
+  },[ativa,dados]);
   return <div style={{padding:20}}>
-    <div className="radar-view-legend">{nomes.map((n,i)=><span key={series[i]}><i style={{background:cores[i]}}/>{n}</span>)}</div>
-    <svg viewBox="0 0 900 375" style={{width:"100%",display:"block"}} role="img" aria-label="Distribuição por idade">
+    <div className="radar-view-legend">{nomes.map((n,i)=><span className="radar-grouped-legend" key={series[i]}><i style={{background:cores[i]}} aria-hidden="true"/>{n}</span>)}</div>
+    <svg ref={svgRef} viewBox="0 0 900 375" style={{width:"100%",display:"block"}} role="group" aria-label="Distribuição por idade">
       {marcas.map(v=><g key={v}><line x1="82" x2="822" y1={y(v)} y2={y(v)} stroke="#e8e0ec"/><text x="72" y={y(v)+4} textAnchor="end" fontSize="12" fill="#53657c">{fmt(v)}</text></g>)}
-      {categorias.map((c,i)=><text key={c} x={x(i)} y="350" textAnchor="middle" fontSize="12" fill="#53657c">{c}</text>)}
-      {series.map((k,i)=>{const ds=dados.filter(d=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado])===k);return <g key={k}>{categorias.map((c,j)=>{const matches=ds.filter(d=>d.categoria_recorte===c);if(matches.length!==1)return null;const d=matches[0];const v=valorExibicao(d);return <rect key={c} x={x(j)+(i-series.length/2)*largura+1} y={Math.min(y(v),y(0))} width={Math.max(1,largura-2)} height={Math.abs(y(v)-y(0))} rx="3" fill={cores[i]} tabIndex={0} aria-label={nomes[i]+": "+formatar(d)}><title>{nomes[i]+" · "+c+": "+formatar(d)}</title></rect>;})}</g>;})}
+      {grupos.map(g=><g key={g.categoria} data-age-index={g.j} role="img" tabIndex={g.itens.length?0:undefined}
+        aria-label={[g.categoria,...g.itens.map(item=>item.serie+", "+item.periodo+": "+item.valor)].join("; ")}
+        className={`radar-age-category${ativa===g.categoria?" is-tooltip-active":""}`}
+        onPointerEnter={()=>{setHover(g.categoria);}}
+        onPointerLeave={()=>setHover(null)}
+        onFocus={()=>setFoco(g.categoria)} onBlur={()=>setFoco(null)}
+        onClick={()=>{setHover(g.categoria);}}
+        onKeyDown={e=>{if(e.key==="Escape"){setHover(null);setFoco(null);}}}>
+        <rect x={82+g.j*larguraGrupo} y="50" width={larguraGrupo} height="312" fill="transparent" pointerEvents="all"/>
+        {g.itens.map(item=><rect className="radar-age-bar" key={item.chave} x={x(g.j)+(item.i-series.length/2)*largura+1} y={Math.min(y(item.numero),y(0))} width={Math.max(1,largura-2)} height={Math.abs(y(item.numero)-y(0))} rx="3" fill={item.cor}/>)}
+        <text x={x(g.j)} y="350" textAnchor="middle" fontSize="12" fill="#53657c">{g.categoria}</text>
+      </g>)}
     </svg>
+    {grupoAtivo&&createPortal(
+      <div ref={caixa} className="radar-category-tooltip" role="tooltip" style={{left:posicao?.x??-9999,top:posicao?.y??-9999,visibility:posicao?"visible":"hidden"}}>
+        <div className="radar-category-tooltip-heading">
+          <strong>{grupoAtivo.categoria}</strong>
+          {periodoComum&&<span>{periodoComum}</span>}
+        </div>
+        <div className="radar-category-tooltip-rows">
+          {grupoAtivo.itens.map(item=><div key={item.chave} className="radar-category-tooltip-row">
+            <i style={{backgroundColor:item.cor}} aria-hidden="true"/>
+            <span>{item.serie}{!periodoComum&&item.periodo&&<small>{item.periodo}</small>}</span>
+            <b>{item.valor}</b>
+          </div>)}
+        </div>
+      </div>,document.body)}
   </div>;
 }
 
