@@ -1410,38 +1410,57 @@ function chaveSerieHistorica(d: DadoEixo01): string {
   return JSON.stringify([d.territorio?.trim(),d.categoria_recorte?.trim(),d.serie_subrecorte?.trim(),
     d.metrica?.trim(),d.unidade_dado?.trim(),d.tipo_valor?.trim()]);
 }
-// Jornada habitual: o total de mulheres deve vir de uma série publicada,
+// Comparativos por raça/cor: a série geral deve vir de dados publicados,
 // nunca de uma média aritmética simples entre brancas e negras.
-function recorteJornada(d:DadoEixo01):"Brancas"|"Negras"|"Mulheres"|"outro"{
+function normalizarTituloRaca(titulo:string):string{
+  return titulo.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim().replace(/[.\s]+$/,"");
+}
+function tipoComparativoRaca(titulo:string):"jornada"|"rendimento"|null{
+  const t=normalizarTituloRaca(titulo);
+  if(/^media da jornada habitual de todos os trabalhos entre mulheres,? por raca\s*\/\s*cor\b/.test(t))return "jornada";
+  if(/^rendimento medio mensal entre mulheres brancas e negras\b/.test(t))return "rendimento";
+  return null;
+}
+function recorteMulheresPorRaca(d:DadoEixo01):"Brancas"|"Negras"|"Mulheres"|"outro"{
   const n=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   const campos=[n(d.categoria_recorte??""),n(d.serie_subrecorte??"")];
+  if(campos.some(v=>/^(?:homens?|masculino|sexo masculino)$/.test(v)))return "outro";
   if(campos.some(v=>/^(?:mulheres? )?branc[oa]s?$/.test(v)))return "Brancas";
   if(campos.some(v=>/^(?:mulheres? )?negr[oa]s?$/.test(v)))return "Negras";
   const geral=(v:string)=>/^(?:|total(?: geral)?|geral|todas(?: as mulheres)?|mulheres?|feminino|sexo feminino)$/.test(v);
   if(campos.every(geral))return "Mulheres";
   return "outro";
 }
-function prepararJornadaPorRaca(dados:DadoEixo01[],proprios:DadoEixo01[],indicadores:Indicador[]){
-  const raca=proprios.filter(d=>["Brancas","Negras"].includes(recorteJornada(d)));
-  const baseTitulo=/^m[eé]dia\s+da\s+jornada\s+habitual\s+de\s+todos\s+os\s+trabalhos\s+entre\s+mulheres\s*,?\s+no\s+munic[ií]pio\s+do\s+rio\s+de\s+janeiro[.\s]*$/i;
-  const ids=new Set(indicadores.filter(i=>baseTitulo.test(i.titulo.trim())).map(i=>i.indicador_id));
+function prepararComparativoMulheresPorRaca(dados:DadoEixo01[],proprios:DadoEixo01[],indicadores:Indicador[],tipo:"jornada"|"rendimento"){
+  const raca=proprios.filter(d=>["Brancas","Negras"].includes(recorteMulheresPorRaca(d)));
+  const prefixo=tipo==="jornada"?"media da jornada habitual de todos os trabalhos":"rendimento medio mensal";
+  const baseTitulo=new RegExp("^"+prefixo+" entre (?:mulheres|mulheres e homens|homens e mulheres),? no municipio do rio de janeiro$");
+  const bases=indicadores.filter(i=>baseTitulo.test(normalizarTituloRaca(i.titulo)));
+  const ids=new Set(bases.map(i=>i.indicador_id));
+  const ambos=new Set(bases.filter(i=>/entre (?:mulheres e homens|homens e mulheres)/.test(normalizarTituloRaca(i.titulo))).map(i=>i.indicador_id));
+  const explicitaMulheres=(d:DadoEixo01)=>[d.categoria_recorte,d.serie_subrecorte].some(v=>/^(?:mulheres?|feminino|sexo feminino|todas as mulheres)$/i.test((v??"").trim()));
   const assinatura=(d:DadoEixo01)=>JSON.stringify([d.territorio.trim().toLowerCase(),(d.metrica??"").trim().toLowerCase(),(d.unidade_dado??"").trim().toLowerCase(),(d.tipo_valor??"").trim().toLowerCase(),(d.escala??"").trim()]);
   const assinaturas=new Set(raca.map(assinatura));
   const validos=(d:DadoEixo01)=>d.tipo_valor!=="texto"&&String(d.valor).trim()!==""&&Number.isFinite(Number(d.valor))&&!!d.periodo.trim();
-  const internos=proprios.filter(d=>recorteJornada(d)==="Mulheres"&&validos(d)&&assinaturas.has(assinatura(d)));
-  const externos=dados.filter(d=>ids.has(d.id_indicador)&&recorteJornada(d)==="Mulheres"&&validos(d)&&assinaturas.has(assinatura(d)));
+  const internos=proprios.filter(d=>recorteMulheresPorRaca(d)==="Mulheres"&&validos(d)&&assinaturas.has(assinatura(d)));
+  const externos=dados.filter(d=>ids.has(d.id_indicador)&&(!ambos.has(d.id_indicador)||explicitaMulheres(d))&&recorteMulheresPorRaca(d)==="Mulheres"&&validos(d)&&assinaturas.has(assinatura(d)));
   const totais=new Map<string,DadoEixo01>();
+  const conflitos=new Set<string>();
+  // Não escolhe arbitrariamente entre duas séries gerais incompatíveis.
   for(const d of externos.concat(internos)){
     const chave=JSON.stringify([assinatura(d),d.periodo.trim()]);
-    totais.set(chave,d);
+    const anterior=totais.get(chave);
+    if(anterior&&Number(anterior.valor)!==Number(d.valor))conflitos.add(chave);
+    else totais.set(chave,d);
   }
-  // Unifica apenas os rótulos de apresentação; preserva as observações originais.
-  const rotular=(d:DadoEixo01)=>({...d,categoria_recorte:recorteJornada(d),serie_subrecorte:""});
+  for(const chave of conflitos)totais.delete(chave);
+  const rotular=(d:DadoEixo01)=>({...d,categoria_recorte:recorteMulheresPorRaca(d),serie_subrecorte:""});
   const principal=raca.map(rotular);
-  return {principal,historico:[...principal,...Array.from(totais.values()).map(rotular)],temTotal:totais.size>0};
+  const geral=Array.from(totais.values()).map(rotular);
+  return {principal,historico:[...principal,...geral],temTotal:new Set(geral.map(d=>d.periodo.trim())).size>=2};
 }
 
-function HistoricoIndicador({dados,formatar,jornada=false,principal=false,temTotal=true}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string;jornada?:boolean;principal?:boolean;temTotal?:boolean}) {
+function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=false,temTotal=true}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string;comparativoRaca?:boolean;principal?:boolean;temTotal?:boolean}) {
   const [chaveAtiva,setChaveAtiva] = useState("");
   const series = Array.from(dados.reduce((grupos,d) => {
     const key=chaveSerieHistorica(d);
@@ -1460,11 +1479,11 @@ function HistoricoIndicador({dados,formatar,jornada=false,principal=false,temTot
       const valores=Array.from(porPeriodo.values()).sort((a,b)=>
         ordenarPeriodo(a.periodo)-ordenarPeriodo(b.periodo) || a.periodo.localeCompare(b.periodo,"pt-BR",{numeric:true}));
       const exemplo=registros[0];
-      const nome=jornada?exemplo.categoria_recorte:([exemplo.territorio,exemplo.categoria_recorte,exemplo.serie_subrecorte,exemplo.metrica]
+      const nome=comparativoRaca?exemplo.categoria_recorte:([exemplo.territorio,exemplo.categoria_recorte,exemplo.serie_subrecorte,exemplo.metrica]
         .map(x=>String(x??"").trim()).filter(Boolean).join(" · ") || "Total");
       return {chave,nome,valores};
     }).filter(item=>item.valores.length>=2)
-    .sort((a,b)=>jornada?(["Mulheres","Brancas","Negras"].indexOf(a.nome)-["Mulheres","Brancas","Negras"].indexOf(b.nome)):a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
+    .sort((a,b)=>comparativoRaca?(["Mulheres","Brancas","Negras"].indexOf(a.nome)-["Mulheres","Brancas","Negras"].indexOf(b.nome)):a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
   const escolhida=principal?undefined:series.find(s=>s.chave===chaveAtiva);
   if (!series.length) return <p className="radar-history-empty">Não há dois períodos comparáveis para construir uma evolução histórica deste recorte.</p>;
   const visiveis=escolhida?[escolhida]:series;
@@ -1477,7 +1496,7 @@ function HistoricoIndicador({dados,formatar,jornada=false,principal=false,temTot
     paineis.get(chave)!.push(serie);
   }
   const cores=coresPorCategoria(series.map(s=>s.nome));
-  const cor=(chave:string)=>{const nome=series.find(s=>s.chave===chave)?.nome;return jornada?(nome==="Mulheres"?"#13335A":nome==="Brancas"?"#6D2DAD":"#42B9EB"):cores[series.findIndex(s=>s.chave===chave)%cores.length];};
+  const cor=(chave:string)=>{const nome=series.find(s=>s.chave===chave)?.nome;return comparativoRaca?(nome==="Mulheres"?"#13335A":nome==="Brancas"?"#6D2DAD":"#42B9EB"):cores[series.findIndex(s=>s.chave===chave)%cores.length];};
   return <div className="radar-history-view">
     {!principal&&<><div className="radar-history-filter">
       <label htmlFor="radar-history-series">Recorte da série histórica</label>
@@ -1487,7 +1506,7 @@ function HistoricoIndicador({dados,formatar,jornada=false,principal=false,temTot
       </select>
     </div>
     <p className="radar-history-note">{escolhida?"Visualização individual do recorte selecionado.":"Comparação de todos os recortes com histórico disponível. Selecione um recorte para visualizar individualmente."}</p></>}
-    {jornada&&!principal&&!temTotal&&<p className="radar-history-note">A série geral de mulheres ainda não está disponível nos dados publicados para este indicador.</p>}
+    {comparativoRaca&&!principal&&!temTotal&&<p className="radar-history-note">A série geral de mulheres ainda não está disponível nos dados publicados para este indicador.</p>}
     {Array.from(paineis.entries()).map(([chave,grupo])=>{
       const dadosPainel=grupo.flatMap(s=>s.valores);
       const periodos=Array.from(new Set(dadosPainel.map(d=>d.periodo.trim()))).sort((a,b)=>ordenarPeriodo(a)-ordenarPeriodo(b)||a.localeCompare(b,"pt-BR",{numeric:true}));
@@ -1609,10 +1628,9 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   }
   const ehMapa=["mapa","mapa_ra"].includes(tipo)||possuiTerritoriosRA(registros);
   const temHistorico=aba==="grafico" && !ehMapa && !populacaoHistorica && Array.from(gruposHistoricos.values()).some(p=>p.size>=2);
-  // Jornada habitual por raça/cor: a comparação histórica dos recortes é o gráfico principal.
-  const jornadaPorRaca = /^m[eé]dia\s+da\s+jornada\s+habitual\s+de\s+todos\s+os\s+trabalhos\s+entre\s+mulheres,?\s+por\s+ra[cç]a\s*\/\s*cor\b/i.test(indicador.titulo.trim());
-  const jornada=jornadaPorRaca&&aba==="grafico"?prepararJornadaPorRaca(dados,historicoOriginal,indicadores):null;
-  const jornadaPrincipal=temHistorico&&jornada!==null&&jornada.principal.length>0;
+  const tipoRaca=tipoComparativoRaca(indicador.titulo);
+  const comparativoRaca=tipoRaca&&aba==="grafico"?prepararComparativoMulheresPorRaca(dados,historicoOriginal,indicadores,tipoRaca):null;
+  const comparativoNaPrincipal=temHistorico&&comparativoRaca!==null&&comparativoRaca.principal.length>0;
   const mostrarHistorico=temHistorico && visao==="historico";
   const periodos=Array.from(new Set(registros.filter(d=>String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean)))
     .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
@@ -1625,7 +1643,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
       <button type="button" className={visao==="atual"?"active":""} aria-pressed={visao==="atual"} onClick={()=>setVisao("atual")}>Visualização principal</button>
       <button type="button" className={visao==="historico"?"active":""} aria-pressed={visao==="historico"} onClick={()=>setVisao("historico")}>Evolução histórica</button>
     </div>}
-    {aba==="grafico" && !mostrarHistorico && !jornadaPrincipal && alvoPeriodo && periodos.length>0 && createPortal(
+    {aba==="grafico" && !mostrarHistorico && !comparativoNaPrincipal && alvoPeriodo && periodos.length>0 && createPortal(
       periodos.length===1 ? <span style={{display:"inline-flex",alignItems:"center",background:"#f2edf7",color:"#17365a",borderRadius:18,padding:"8px 14px",fontSize:12,fontWeight:600}}>{exibirPeriodo(periodos[0])}</span> :
       permite ? <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
         <label htmlFor="radar-periodo-principal" style={{fontSize:12,fontWeight:600,color:"#17365a"}}>{periodos.every(p=>/^\d{4}$/.test(p))?"Selecione o ano":"Selecione o período"}</label>
@@ -1634,7 +1652,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
           {periodos.map(p=><option key={p} value={p}>{exibirPeriodo(p)}</option>)}
         </select>
       </div>:null,alvoPeriodo)}
-    {mostrarHistorico ? <HistoricoIndicador key="historico" dados={jornadaPrincipal&&jornada?jornada.historico:historico} formatar={formatarDadoIndicador} jornada={jornadaPrincipal} temTotal={jornada?.temTotal??true} /> : jornadaPrincipal&&jornada ? <HistoricoIndicador key="principal-jornada" dados={jornada.principal} formatar={formatarDadoIndicador} jornada principal /> : <VisualizacaoEixo1 indicador={indicador} dados={recorte} aba={aba} />}
+    {mostrarHistorico ? <HistoricoIndicador key="historico" dados={comparativoNaPrincipal&&comparativoRaca?comparativoRaca.historico:historico} formatar={formatarDadoIndicador} comparativoRaca={comparativoNaPrincipal} temTotal={comparativoRaca?.temTotal??true} /> : comparativoNaPrincipal&&comparativoRaca ? <HistoricoIndicador key="principal-raca" dados={comparativoRaca.principal} formatar={formatarDadoIndicador} comparativoRaca principal /> : <VisualizacaoEixo1 indicador={indicador} dados={recorte} aba={aba} />}
   </>;
 }
 
