@@ -244,7 +244,8 @@ function revisarCamadaCuidados(titulo: string, i: number, camada: Camada): Camad
   if (i === 15) return {...camada,y:242.67};
   if ([47,48,49].includes(i)) return {...camada,y:camada.y-21};
   // Reserva uma faixa inferior exclusiva para a referência, sem sobrepor as figuras.
-  if ([0,14].includes(i)) return {...camada,y:camada.y-22,x:i===0?camada.x-3:camada.x};
+  if ([0,14].includes(i)) return {...camada,y:camada.y-22,x:i===0?camada.x-3:camada.x,media:camada.media?{...camada.media,url:"/infograficos-originais/cuidados-mulher-nitida.svg"}:undefined};
+  if ([6,7,8].includes(i) && camada.media) return {...camada,media:{...camada.media,url:i===8?"/infograficos-originais/cuidados-homens-nitidos.svg":"/infograficos-originais/cuidados-mulher-nitida.svg"}};
   if (i === 59 && camada.text) return {...camada,x:43.77,y:386.5,w:203.51,h:13.4,text:camada.text.map(t=>({...t,a:"left",h:1.15}))};
   return camada;
 }
