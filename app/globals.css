@@ -881,3 +881,16 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 .radar-editorial-grid.is-single .radar-editorial-paragraphs{max-width:94ch}
 @media(max-width:850px){.radar-editorial-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.radar-editorial-content{padding:14px;gap:14px}.radar-editorial-card{padding:18px}.radar-editorial-paragraphs p,.radar-world-card .radar-editorial-paragraphs p{font-size:15px}}
+
+/* Duas tabelas editoriais de Baianas do Acarajé, independentes e responsivas. */
+.radar-baianas-grid .radar-editorial-card{padding:clamp(14px,2vw,24px)}
+.radar-baianas-grid .radar-data-table-wrap{overflow-x:auto;padding:0;border:0}
+.radar-baianas-table{width:100%;border-collapse:collapse;font-size:14px;color:#13335a}
+.radar-baianas-table th,.radar-baianas-table td{padding:12px 10px;text-align:left;border-bottom:1px solid #e6ddec;vertical-align:top}
+.radar-baianas-table thead th{background:#f1eaf7;font-weight:700}
+.radar-baianas-table tbody th{font-weight:400}
+.radar-baianas-table td,.radar-baianas-table thead th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.radar-baianas-table .is-total th,.radar-baianas-table .is-total td{font-weight:900;background:#f6f2fa;color:#6d2dad}
+.radar-baianas-grid .radar-history-note{margin:12px 0 0;line-height:1.5}
+.radar-editorial-content a{color:#6d2dad;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:560px){.radar-baianas-table th,.radar-baianas-table td{padding:10px 8px;font-size:13px}}
