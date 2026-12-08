@@ -115,6 +115,19 @@ function revisarCamadaViolencia(titulo: string, i: number, camada: Camada): Cama
   return camada;
 }
 
+// Os dois trechos do primeiro quadro de Cuidados compartilham a mesma fonte.
+function revisarCamadaCuidados(titulo: string, i: number, camada: Camada): Camada | null {
+  if (titulo !== "CUIDADOS") return camada;
+  if (i === 2 && camada.text?.some(t=>t.t.trim()==="Rede de enfrentamento (SPM-Rio)")) return null;
+  if (i === 46 && camada.text?.some(t=>t.t.includes("PNADC/IBGE"))) return null;
+  if (i === 15) return {...camada,y:242.67};
+  if ([47,48,49].includes(i)) return {...camada,y:camada.y-21};
+  // Reserva uma faixa inferior exclusiva para a referência, sem sobrepor as figuras.
+  if ([0,14].includes(i)) return {...camada,y:camada.y-22,x:i===0?camada.x-3:camada.x};
+  if (i === 59 && camada.text) return {...camada,x:43.77,y:386.5,w:203.51,h:13.4,text:camada.text.map(t=>({...t,a:"left",h:1.15}))};
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -173,7 +186,8 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaViolencia(arte.titulo, i, camadaBase);
+                const item = revisarCamadaCuidados(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase));
+                if (!item) return null;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
                 const xTexto = item.x + (item.r || alinhamento === "center" ? item.w / 2
