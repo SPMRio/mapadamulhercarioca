@@ -1835,9 +1835,56 @@ function possuiTerritoriosRA(dados:DadoEixo01[]):boolean {
   const ras=territorios.filter(t=>identificarRA(t)!==null);
   return ras.length>0 && territorios.every(t=>identificarRA(t)!==null || /^(?:municipio (?:do|de) )?rio de janeiro$|^total(?: geral)?$/i.test(t));
 }
-function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}) {
-  const [ativa,setAtiva]=useState<number|null>(null);
+function localizarRA(dado: DadoEixo01): number | null {
+  return identificarRA(dado.territorio) ?? identificarRA(dado.categoria_recorte);
+}
+
+function categoriaMapa(dado: DadoEixo01): string {
+  return identificarRA(dado.categoria_recorte) === null ? dado.categoria_recorte : "";
+}
+
+function chaveRecorteMapa(dado: DadoEixo01, categoria = categoriaMapa(dado)): string {
+  return JSON.stringify([categoria,dado.serie_subrecorte,dado.metrica,dado.unidade_dado,dado.tipo_valor]);
+}
+
+function MapasRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}) {
   const [recorte,setRecorte]=useState("");
+  const periodos = new Set(dados.map(dado => dado.periodo.trim()).filter(Boolean));
+  const anual = periodos.size === 1 && [...periodos].every(periodo => /^\d{4}$/.test(periodo));
+  const opcoes = new Map<string, string>();
+  for (const dado of dados) {
+    if (localizarRA(dado) === null) continue;
+    const titulo = [categoriaMapa(dado), dado.serie_subrecorte, dado.metrica, dado.unidade_dado].filter(Boolean).join(" · ") || "Total";
+    opcoes.set(chaveRecorteMapa(dado), titulo);
+  }
+
+  const atual = opcoes.has(recorte) ? recorte : opcoes.keys().next().value;
+  if (anual && opcoes.size > 1) {
+    return <div className="radar-mapas-comparacao">
+      {[...opcoes].map(([chave, titulo]) => (
+        <MapaRegioesAdministrativas key={chave} dados={dados} formatar={formatar} recorte={chave} titulo={titulo} />
+      ))}
+    </div>;
+  }
+
+  return <>
+    {opcoes.size > 1 && <div className="radar-history-filter radar-mapa-filtro">
+      <label htmlFor="radar-ra-recorte">Recorte do mapa</label>
+      <select id="radar-ra-recorte" value={atual} onChange={event => setRecorte(event.target.value)}>
+        {[...opcoes].map(([chave, titulo]) => <option key={chave} value={chave}>{titulo}</option>)}
+      </select>
+    </div>}
+    <MapaRegioesAdministrativas key={atual} dados={dados} formatar={formatar} recorte={atual} />
+  </>;
+}
+
+function MapaRegioesAdministrativas({dados,formatar,recorte,titulo}:{
+  dados:DadoEixo01[];
+  formatar:(d:DadoEixo01)=>string;
+  recorte?:string;
+  titulo?:string;
+}) {
+  const [ativa,setAtiva]=useState<number|null>(null);
   const [tooltip,setTooltip]=useState<{id:number;x:number;y:number}|null>(null);
   const mapaRef=useRef<HTMLDivElement>(null);
   const mostrar=(id:number,elemento:SVGPathElement,x?:number,y?:number)=>{
@@ -1845,14 +1892,9 @@ function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formata
     const r=elemento.getBoundingClientRect();
     setAtiva(id);setTooltip({id,x:Math.max(8,Math.min(box.width-8,(x??r.left+r.width/2)-box.left)),y:(y??r.top+r.height/2)-box.top});
   };
-  const localizar=(d:DadoEixo01)=>identificarRA(d.territorio) ?? identificarRA(d.categoria_recorte);
-  const associados=dados.map(d=>({d,id:localizar(d)})).filter(x=>x.id!==null);
-  const categoriaMapa=(d:DadoEixo01)=>identificarRA(d.categoria_recorte)!==null?"":d.categoria_recorte;
-  const chave=(d:DadoEixo01)=>JSON.stringify([categoriaMapa(d),d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
-  const opcoes=Array.from(new Map(associados.map(({d})=>[chave(d),[categoriaMapa(d),d.serie_subrecorte,d.metrica,d.unidade_dado].filter(Boolean).join(" · ")||"Total"])).entries());
-  const atual=opcoes.some(([k])=>k===recorte)?recorte:opcoes[0]?.[0];
+  const associados=dados.map(d=>({d,id:localizarRA(d)})).filter(x=>x.id!==null);
   const porRa=new Map<number,DadoEixo01[]>();
-  for(const {d,id} of associados){if(id===null||chave(d)!==atual)continue;if(!porRa.has(id))porRa.set(id,[]);porRa.get(id)!.push(d);}
+  for(const {d,id} of associados){if(id===null||chaveRecorteMapa(d)!==recorte)continue;if(!porRa.has(id))porRa.set(id,[]);porRa.get(id)!.push(d);}
   const unicos=new Map(Array.from(porRa).filter(([,ds])=>ds.length===1).map(([id,ds])=>[id,ds[0]]));
   const valores=Array.from(unicos.values()).map(valorExibicao);
   const min=valores.length?Math.min(...valores):0,max=valores.length?Math.max(...valores):0;
@@ -1860,20 +1902,18 @@ function MapaRegioesAdministrativas({dados,formatar}:{dados:DadoEixo01[];formata
   const cor=(d?:DadoEixo01)=>!d?"#e2e5e9":paleta[max===min?2:Math.min(4,Math.floor((valorExibicao(d)-min)/(max-min)*5))];
   const regiao=regioes.find(([id])=>id===ativa);
   const dadoAtivo=ativa===null?undefined:unicos.get(ativa);
-  const ignorado=(d:DadoEixo01)=>localizar(d)===null && /(?:ignorad[oa]|nao (?:informad[oa]|preenchid[oa])|sem (?:informacao|territorio)|^999(?:\s|$))/i.test([d.categoria_recorte,d.territorio].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+  const ignorado=(d:DadoEixo01)=>localizarRA(d)===null && /(?:ignorad[oa]|nao (?:informad[oa]|preenchid[oa])|sem (?:informacao|territorio)|^999(?:\s|$))/i.test([d.categoria_recorte,d.territorio].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,""));
   const corresponde=(d:DadoEixo01)=>{
-    if(!atual)return true;
-    const k=JSON.stringify(["",d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor]);
-    return chave(d)===atual || k===atual;
+    return !recorte || chaveRecorteMapa(d) === recorte || chaveRecorteMapa(d, "") === recorte;
   };
   const semTerritorio=dados.filter(d=>ignorado(d)&&corresponde(d));
-  const outros=dados.filter(d=>localizar(d)===null&&!ignorado(d)&&corresponde(d));
+  const outros=dados.filter(d=>localizarRA(d)===null&&!ignorado(d)&&corresponde(d));
   const fmtNumero=(v:number)=>v.toLocaleString("pt-BR",{maximumFractionDigits:2})+(valores.length&&Array.from(unicos.values()).every(ehPercentual)?"%":"");
   return <div style={{padding:16}}>
-    {opcoes.length>1&&<div className="radar-history-filter"><label htmlFor="radar-ra-recorte">Recorte do mapa</label><select id="radar-ra-recorte" value={atual} onChange={e=>{setRecorte(e.target.value);setAtiva(null);setTooltip(null);}}>{opcoes.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></div>}
+    {titulo && <h4 className="radar-mapa-titulo">{titulo}</h4>}
     <div style={{display:"flex",alignItems:"flex-start",gap:20,flexWrap:"wrap"}}>
     <div ref={mapaRef} style={{position:"relative",flex:"1 1 480px",minWidth:0}} onMouseLeave={()=>{setAtiva(null);setTooltip(null);}}>
-    <svg viewBox="-12 -12 742 395" role="group" aria-label="Mapa das regiões administrativas do Rio de Janeiro" style={{width:"100%",maxHeight:570,display:"block",background:"transparent",borderRadius:12}}>
+    <svg viewBox="-12 -12 742 395" role="group" aria-label={titulo ? `Mapa das regiões administrativas do Rio de Janeiro — ${titulo}` : "Mapa das regiões administrativas do Rio de Janeiro"} style={{width:"100%",maxHeight:570,display:"block",background:"transparent",borderRadius:12}}>
       {regioes.map(([id,nome,path])=>{const d=unicos.get(id);return <path key={id} d={path} fill={cor(d)} fillRule="evenodd" stroke={ativa===id?"#17365a":"#fff"} strokeWidth={ativa===id?2.2:0.8} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" tabIndex={0} role="button" aria-label={nome+": "+(d?formatar(d):"Sem dados")} style={{cursor:"pointer",outline:"none",transition:"stroke .12s,fill .12s"}} onMouseEnter={e=>mostrar(id,e.currentTarget,e.clientX,e.clientY)} onMouseMove={e=>mostrar(id,e.currentTarget,e.clientX,e.clientY)} onMouseLeave={()=>{setAtiva(null);setTooltip(null);}} onFocus={e=>mostrar(id,e.currentTarget)} onBlur={()=>{setAtiva(null);setTooltip(null);}} onClick={e=>mostrar(id,e.currentTarget)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();mostrar(id,e.currentTarget);}if(e.key==="Escape"){setAtiva(null);setTooltip(null);}}}/>;})}
       {ativa!==null&&<path d={regioes.find(([id])=>id===ativa)?.[2]} fill="none" stroke="#17365a" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" pointerEvents="none"/>}
     </svg>
@@ -2034,7 +2074,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
     : ["1.2.2", "1.2.5"].includes(indicador.indicador_id) ? "barras"
     : tipoCadastrado;
   const fmt = formatarDadoIndicador;
-  if (aba==="grafico" && (["mapa","mapa_ra"].includes(tipo) || possuiTerritoriosRA(validos))) return <MapaRegioesAdministrativas dados={validos} formatar={fmt} />;
+  if (aba==="grafico" && (["mapa","mapa_ra"].includes(tipo) || possuiTerritoriosRA(validos))) return <MapasRegioesAdministrativas dados={validos} formatar={fmt} />;
   if (tipo === "tabela") return <TabelaIndicador dados={registros} formatar={fmt} />;
   if (tipo === "texto" && aba === "grafico") return (
     <div className="radar-world-grid">

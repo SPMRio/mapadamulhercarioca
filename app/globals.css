@@ -705,3 +705,21 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 .radar-age-category.is-tooltip-active .radar-age-bar{filter:brightness(1.08)}
 .radar-age-category:focus-visible .radar-age-bar{stroke:#392153;stroke-width:1.5;vector-effect:non-scaling-stroke}
 .radar-view-legend>.radar-grouped-legend>i{display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:3px;visibility:visible;opacity:1}
+
+.radar-mapas-comparacao {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.radar-mapa-titulo {
+  margin: 0 0 12px;
+  color: var(--navy);
+}
+.radar-mapa-filtro {
+  margin: 16px 16px 0;
+}
+@media (max-width: 680px) {
+  .radar-mapas-comparacao {
+    grid-template-columns: 1fr;
+  }
+}
