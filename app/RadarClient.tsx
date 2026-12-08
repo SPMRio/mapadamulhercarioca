@@ -1994,14 +1994,18 @@ function prepararComparacaoAnual(dados:DadoEixo01[]){
   }
   return {paineis:[...paineis.values()],conflitos:conflitos.size};
 }
-function ComparacaoAnual({dados,titulo,orientacao}:{dados:DadoEixo01[];titulo:string;orientacao:"vertical"|"horizontal"}){
+function ComparacaoAnual({dados,titulo,orientacao,mensal=false}:{dados:DadoEixo01[];titulo:string;orientacao:"vertical"|"horizontal";mensal?:boolean}){
   const {paineis,conflitos}=prepararComparacaoAnual(dados);
   const periodos=[...new Set(dados.filter(d=>String(d.valor).trim()!==""&&Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean))].sort((a,b)=>ordenarPeriodo(a)-ordenarPeriodo(b)||a.localeCompare(b,"pt-BR",{numeric:true}));
+  const rotuloPeriodo = (p: string) => {
+    const mes = mensal ? identificarMes(p) : null;
+    return mes ? MESES_CURTOS[mes.mes - 1] : exibirPeriodo(p);
+  };
   const cores=coresPorCategoria(periodos);
   const cor=(p:string)=>cores[periodos.indexOf(p)]??"#6D2DAD";
   if(!paineis.length)return <p className="radar-history-empty">Não há dados numéricos publicados para este indicador.</p>;
   if(orientacao==="vertical")return <div className="radar-grouped-root radar-annual-vertical" role="region" aria-label={titulo}>
-    <div className="radar-view-legend">{periodos.map(p=><span key={p} className="radar-grouped-legend"><i style={{background:cor(p)}} aria-hidden="true"/>{exibirPeriodo(p)}</span>)}</div>
+    {!mensal && <div className="radar-view-legend">{periodos.map(p=><span key={p} className="radar-grouped-legend"><i style={{background:cor(p)}} aria-hidden="true"/>{exibirPeriodo(p)}</span>)}</div>}
     {paineis.map((painel,i)=>{
       const grupos=[...painel.grupos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
       const linhas=grupos.flatMap(g=>[...g.periodos.values()]);
@@ -2014,11 +2018,12 @@ function ComparacaoAnual({dados,titulo,orientacao}:{dados:DadoEixo01[];titulo:st
       const formato=(v:number)=>v.toLocaleString("pt-BR",{maximumFractionDigits:6})+(linhas.every(ehPercentual)?"%":"");
       // Uma coluna por ano no caso simples; com recortes, agrupa anos por região ou categoria.
       const simples=grupos.length===1;
-      const colunas=simples?periodos.map(p=>({nome:exibirPeriodo(p),anos:[p],valores:grupos[0].periodos})):grupos.map(g=>({nome:g.nome,anos:periodos,valores:g.periodos}));
+      const colunas=simples?periodos.map(p=>({nome:rotuloPeriodo(p),anos:[p],valores:grupos[0].periodos})):grupos.map(g=>({nome:g.nome,anos:periodos,valores:g.periodos}));
       return <section key={i} className="radar-annual-panel">
+        {mensal && !simples && <div className="radar-view-legend">{periodos.map(p => <span key={p} className="radar-grouped-legend"><i style={{background:cor(p)}} aria-hidden="true"/>{rotuloPeriodo(p)}</span>)}</div>}
         {paineis.length>1&&<strong>{painel.nome||"Valores"}</strong>}
-        <div className="radar-grouped-scroll" tabIndex={0} role="region" aria-label="Comparação anual em barras verticais">
-          <div className="radar-grouped-chart" style={{minWidth:undefined}}>
+        <div className="radar-grouped-scroll" tabIndex={0} role="region" aria-label={mensal ? "Atendimentos por mês em colunas" : "Comparação anual em barras verticais"}>
+          <div className="radar-grouped-chart" style={mensal ? {width: `max(100%, ${periodos.length * 44 + 64}px)`, maxWidth: "none"} : undefined}>
             <div className="radar-grouped-plot">
               {[0,1,2,3,4].map(t=><div className="radar-grouped-gridline" key={t} style={{bottom:`${t*25}%`}}><span>{formato(teto*t/4)}</span></div>)}
               <div className="radar-grouped-categories">
@@ -2173,6 +2178,14 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   const registrosIndicador = dados.filter(d => d.id_indicador === indicador.indicador_id);
   const atendimentosAnuais = /^Atendimentos especializados a mulheres em situação de violência realizados[.]?$/i.test(tituloPublico(indicador.titulo));
   const registrosOriginais = atendimentosAnuais ? totalizarAtendimentosPorAno(registrosIndicador) : registrosIndicador;
+  const atendimentosMensais = atendimentosAnuais && aba === "grafico"
+    ? registrosIndicador.flatMap(d => {
+        const mes = identificarMes(d.periodo);
+        if (!mes || d.tipo_valor === "texto" || String(d.valor).trim() === "" || !Number.isFinite(Number(d.valor))) return [];
+        return [{ ...d, periodo: `${mes.ano}-${String(mes.mes).padStart(2, "0")}` }];
+      })
+    : [];
+  const anosAtendimentos = [...new Set(atendimentosMensais.map(d => d.periodo.slice(0, 4)))].sort((a, b) => Number(b) - Number(a));
   const tipo=tipoIndicador(indicador);
   const registros=aba==="grafico"&&tipo!=="tabela"?normalizarRotulosEtarios(registrosOriginais,indicador.titulo):registrosOriginais;
   if(aba==="grafico"&&ehCard(tipo))return <CardsIndicador indicador={indicador} dados={registrosOriginais} tipo={tipo}/>;
@@ -2204,8 +2217,8 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   const anos = [...new Set(meses.flatMap(mes => mes ? [String(mes.ano)] : []))];
   const mensalPorAno = temporal && !comparacaoAnual && !comparativoNaPrincipal && !generoNaPrincipal &&
     meses.every(mes => mes !== null) && anos.length > 1;
-  const opcoesPeriodo = mensalPorAno ? anos : periodos;
-  const todosPeriodos = temporal && !mensalPorAno;
+  const opcoesPeriodo = anosAtendimentos.length ? anosAtendimentos : mensalPorAno ? anos : periodos;
+  const todosPeriodos = temporal && !mensalPorAno && anosAtendimentos.length === 0;
   const permite=aba==="grafico" && !["tabela","texto"].includes(tipo) && opcoesPeriodo.length>1;
   const selecionado = opcoesPeriodo.includes(escolha) || (todosPeriodos && escolha === "__todos__")
     ? escolha
@@ -2220,8 +2233,8 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
       <button type="button" className={visao==="atual"?"active":""} aria-pressed={visao==="atual"} onClick={()=>setVisao("atual")}>Visualização principal</button>
       <button type="button" className={visao==="historico"?"active":""} aria-pressed={visao==="historico"} onClick={()=>setVisao("historico")}>Evolução histórica</button>
     </div>}
-    {aba==="grafico" && !mostrarHistorico && !comparativoNaPrincipal && !generoNaPrincipal && (!comparacaoAnual||periodos.length===1) && alvoPeriodo && periodos.length>0 && createPortal(
-      periodos.length===1 ? <span style={{display:"inline-flex",alignItems:"center",background:"#f2edf7",color:"#17365a",borderRadius:18,padding:"8px 14px",fontSize:12,fontWeight:600}}>{exibirPeriodo(periodos[0])}</span> :
+    {aba==="grafico" && !mostrarHistorico && !comparativoNaPrincipal && !generoNaPrincipal && (!comparacaoAnual||periodos.length===1) && alvoPeriodo && opcoesPeriodo.length>0 && createPortal(
+      opcoesPeriodo.length===1 ? <span style={{display:"inline-flex",alignItems:"center",background:"#f2edf7",color:"#17365a",borderRadius:18,padding:"8px 14px",fontSize:12,fontWeight:600}}>{exibirPeriodo(opcoesPeriodo[0])}</span> :
       permite ? <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
         <label htmlFor="radar-periodo-principal" style={{fontSize:12,fontWeight:600,color:"#17365a"}}>{opcoesPeriodo.every(p=>/^\d{4}$/.test(p))?"Selecione o ano":"Selecione o período"}</label>
         <select id="radar-periodo-principal" style={{width:"auto",maxWidth:"100%",height:34,border:"1px solid #ded2eb",borderRadius:18,padding:"0 12px",background:"#f2edf7",color:"#17365a",font:"inherit",fontSize:12,fontWeight:600,cursor:"pointer"}} value={selecionado} onChange={e=>setEscolha(e.target.value)}>
@@ -2233,7 +2246,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
       {patrulha.calculados.length>0&&<p className="radar-history-note">Total calculado pela soma das quatro zonas com dados publicados em {patrulha.calculados.sort((a,b)=>ordenarPeriodo(a)-ordenarPeriodo(b)).map(exibirPeriodo).join(", ")}.</p>}
       {patrulha.ausentes.length>0&&<p className="radar-history-note">Não há total comparável para {patrulha.ausentes.map(exibirPeriodo).join(", ")}; não foram somados recortes incompletos ou divergentes.</p>}
       <HistoricoIndicador key="patrulha-total" dados={patrulha.totais} formatar={formatarDadoIndicador} patrulha principal />
-    </> : mostrarHistorico ? <HistoricoIndicador key="historico" dados={comparativoNaPrincipal&&comparativoRaca?comparativoRaca.historico:historico} formatar={formatarDadoIndicador} comparativoRaca={comparativoNaPrincipal} temTotal={comparativoRaca?.temTotal??true} compacto={generoNaPrincipal} individualInicial={generoNaPrincipal||(comparativoNaPrincipal&&!apenasRecortesRaciais&&!(comparativoRaca?.temTotal))} avisarTotal={tipoRaca!=="ocupadas"&&!apenasRecortesRaciais} /> : comparativoNaPrincipal&&comparativoRaca ? <HistoricoIndicador key="principal-raca" dados={comparativoRaca.principal} formatar={formatarDadoIndicador} comparativoRaca principal /> : generoNaPrincipal ? <HistoricoIndicador key="principal-genero" dados={historico} formatar={formatarDadoIndicador} compacto principal /> : patrulha&&tipo==="linhas" ? <HistoricoIndicador key="patrulha-zonas" dados={patrulha.zonas} formatar={formatarDadoIndicador} patrulha principal /> : comparacaoAnual&&orientacaoAnual ? <ComparacaoAnual dados={patrulha?patrulha.zonas:historicoOriginal} titulo={indicador.titulo} orientacao={orientacaoAnual} /> : comparacaoAnual&&["linhas","comparativo","barras_empilhadas","cards"].includes(tipo) ? <VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal} aba={aba} /> : comparacaoAnual&&periodos.length>1&&!["texto","tabela"].includes(tipo) ? <div className="radar-annual-panels">{[...periodos].reverse().map(p=><section key={p}><h4>{exibirPeriodo(p)}</h4><VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal.filter(d=>d.periodo.trim()===p)} aba={aba}/></section>)}</div> : <VisualizacaoEixo1 key={mensalPorAno ? selecionado : undefined} indicador={indicador} dados={recorte} aba={aba} mesesNoMesmoAno={mensalPorAno} />}
+    </> : mostrarHistorico ? <HistoricoIndicador key="historico" dados={comparativoNaPrincipal&&comparativoRaca?comparativoRaca.historico:historico} formatar={formatarDadoIndicador} comparativoRaca={comparativoNaPrincipal} temTotal={comparativoRaca?.temTotal??true} compacto={generoNaPrincipal} individualInicial={generoNaPrincipal||(comparativoNaPrincipal&&!apenasRecortesRaciais&&!(comparativoRaca?.temTotal))} avisarTotal={tipoRaca!=="ocupadas"&&!apenasRecortesRaciais} /> : anosAtendimentos.length > 0 ? <ComparacaoAnual dados={atendimentosMensais.filter(d => d.periodo.startsWith(selecionado + "-"))} titulo={indicador.titulo} orientacao="vertical" mensal /> : comparativoNaPrincipal&&comparativoRaca ? <HistoricoIndicador key="principal-raca" dados={comparativoRaca.principal} formatar={formatarDadoIndicador} comparativoRaca principal /> : generoNaPrincipal ? <HistoricoIndicador key="principal-genero" dados={historico} formatar={formatarDadoIndicador} compacto principal /> : patrulha&&tipo==="linhas" ? <HistoricoIndicador key="patrulha-zonas" dados={patrulha.zonas} formatar={formatarDadoIndicador} patrulha principal /> : comparacaoAnual&&orientacaoAnual ? <ComparacaoAnual dados={patrulha?patrulha.zonas:historicoOriginal} titulo={indicador.titulo} orientacao={orientacaoAnual} /> : comparacaoAnual&&["linhas","comparativo","barras_empilhadas","cards"].includes(tipo) ? <VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal} aba={aba} /> : comparacaoAnual&&periodos.length>1&&!["texto","tabela"].includes(tipo) ? <div className="radar-annual-panels">{[...periodos].reverse().map(p=><section key={p}><h4>{exibirPeriodo(p)}</h4><VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal.filter(d=>d.periodo.trim()===p)} aba={aba}/></section>)}</div> : <VisualizacaoEixo1 key={mensalPorAno ? selecionado : undefined} indicador={indicador} dados={recorte} aba={aba} mesesNoMesmoAno={mensalPorAno} />}
   </>;
 }
 
