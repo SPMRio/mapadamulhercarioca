@@ -1960,12 +1960,15 @@ function CardsIndicador({indicador,dados,tipo}:{indicador:Indicador;dados:DadoEi
     {baianas&&<TabelasBaianas dados={registros}/>}
     {TEXTOS_REVISAO[indicador.indicador_id]?.fonte&&<p className="radar-history-note"><a href={TEXTOS_REVISAO[indicador.indicador_id].fonte} target="_blank" rel="noopener noreferrer">{TEXTOS_REVISAO[indicador.indicador_id].rotuloFonte||"Consultar fonte institucional"}</a></p>}
     {numeros.length>0&&<div className="radar-world-grid">
-      {numeros.map((d,i)=><article className="radar-world-card" key={i}>
-        {(d.periodo||d.territorio)&&<span className="radar-world-card-label">{[d.periodo?exibirPeriodo(d.periodo):"",d.territorio].filter(Boolean).join(" · ")}</span>}
-        <strong>{formatarDadoIndicador(d)}</strong>
-        <h4>{d.categoria_recorte||d.serie_subrecorte||d.metrica||"Total"}</h4>
-        {d.texto?.trim()&&<div className="radar-editorial-paragraphs">{paragrafos(d.texto)}</div>}
-      </article>)}
+      {numeros.map((d,i)=>{
+        const titulo = d.categoria_recorte?.trim() || d.serie_subrecorte?.trim() || d.metrica?.trim();
+        return <article className="radar-world-card" key={i}>
+          {(d.periodo||d.territorio)&&<span className="radar-world-card-label">{[d.periodo?exibirPeriodo(d.periodo):"",d.territorio].filter(Boolean).join(" · ")}</span>}
+          <strong>{formatarDadoIndicador(d)}</strong>
+          {titulo && <h4>{titulo}</h4>}
+          {d.texto?.trim()&&<div className="radar-editorial-paragraphs">{paragrafos(d.texto)}</div>}
+        </article>;
+      })}
     </div>}
   </div>;
 }
