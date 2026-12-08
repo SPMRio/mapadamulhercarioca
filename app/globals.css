@@ -543,3 +543,87 @@ footer{background:#410d7b}
 /* Controles e campos também usam a tipografia institucional. */
 input,textarea,button,select{font-family:inherit}
 strong,b{font-weight:500}
+
+
+/* Identidade visual 2026 — somente a moldura do portal.
+   Não modificar componentes ou regras internas dos infográficos e gráficos. */
+.portal-hero.intro{display:flex;align-items:center;min-height:clamp(480px,50vw,683px);padding:clamp(32px,5vw,70px) 6.5vw;background:#6d2dad;color:#fff;isolation:isolate}
+.portal-hero.intro::before{background-image:url("/identidade-2026/arte-cabecalho.png"),linear-gradient(90deg,rgba(109,45,173,.97),rgba(109,45,173,.75)),url("/hero-mulheres.webp");background-size:cover;background-position:center}
+.portal-hero.intro::after{display:none}
+.portal-hero .intro-content{width:min(100%,680px);max-width:680px;display:flex;flex-direction:column;align-items:flex-start}
+.portal-brand{display:inline-flex;align-items:center;margin:0 0 16px}
+.portal-brand .spm-official-logo{width:clamp(170px,20vw,300px);height:auto;filter:brightness(0) invert(1)}
+.portal-hero .portal-title{font-size:clamp(46px,6vw,90px);line-height:.92;letter-spacing:-.035em;color:#fff;margin:14px 0 22px;max-width:100%;font-weight:900}
+.portal-title-fallback{display:flex;flex-direction:column}
+.portal-title-fallback>span:first-child{color:#fff}
+.portal-title-fallback>span:nth-child(n+2){color:#42b9eb}
+.portal-title-art,.portal-explore-art{display:none}
+.portal-title-art[data-ready="true"]{display:block;width:clamp(240px,35vw,484px);height:auto;max-width:100%}
+.portal-title:has(.portal-title-art[data-ready="true"]) .portal-title-fallback{display:none}
+.portal-hero .intro-content>p{font-size:18px;line-height:1.45;color:#fff;max-width:620px;margin:0}
+.portal-hero .portal-explore{margin-top:32px;background:#42b9eb;color:#410d7b;font-size:16px;font-weight:500;padding:8px 12px;border-radius:999px;gap:8px}
+.portal-explore-fallback{display:flex;align-items:center;gap:12px;color:inherit!important;font-size:16px!important}
+.portal-explore-fallback i{display:grid;place-items:center;border-radius:50%;background:#6d2dad;color:#42b9eb;font-size:26px;font-style:normal;line-height:1;width:29px;height:29px}
+.portal-explore-art[data-ready="true"]{display:block;width:236px;max-width:100%;height:auto}
+.portal-explore:has(.portal-explore-art[data-ready="true"]){padding:0;background:transparent}
+.portal-explore:has(.portal-explore-art[data-ready="true"]) .portal-explore-fallback{display:none}
+.portal-explore:hover{filter:brightness(1.05)}
+.portal-explore:focus-visible,.portal-brand:focus-visible{outline:3px solid #fad049;outline-offset:5px}
+.portal-divider{display:block;height:clamp(12px,1.8vw,29px);background-size:100% 100%;background-repeat:no-repeat}
+.portal-divider-top{background-image:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABbkAAAAdCAYAAACHd2HmAAAACXBIWXMAAAsSAAALEgHS3X78AAACJElEQVR4nO3Yv2qTcRTH4fPGvBI1jSm6qsXcgJujxUVw8R68EW/FC3ByExcFdRGhCIKK1g66WLSxTZH8dxCk0s1KfjnheW7gfMfDp7r5aHczIjYDAJZMZ1x1Lx02rpXeAQBHdUdV/9aXeqv0DlbT22/b3YfvH/t/WBp3b7/bKL3hJKrh6VY1rFsREc9eXB183W1PSm8il72D/Z1F3rs4v7B1dn6mv8ibK+B+M34H7nuFhwDAMfv1PN50p6VnAMBfNgaNiIg7pXewmiazcTz//Kr0DPjjwfW90hP+m+2XvfM/f3RKzyCZtehcWfDJGwu+twqeNEovAAAAAACAfyVyAwAAAACQlsgNAAAAAEBaIjcAAAAAAGmJ3AAAAAAApCVyAwAAAACQlsgNAAAAAEBaIjcAAAAAAGmJ3AAAAAAApCVyAwAAAACQlsgNAAAAAEBaIjcAAAAAAGmJ3AAAAAAApCVyAwAAAACQlsgNAAAAAEBaIjcAAAAAAGmJ3AAAAAAApCVyAwAAAACQlsgNAAAAAEBaIjcAAAAAAGmJ3AAAAAAApCVyAwAAAACQVjMidiLiaeEdAHBMa1q114dVr/QOADiqO6oOI+JD6R2spkZ1qt1bv+z/YWm8/jRql95wEs1p3ahndRUR8X00mR3Ug3npTeQynkwGi7y3Nj/3sY56oTdXQP8XI85MihjIfOwAAAAASUVORK5CYII=");background-color:#42b9eb}
+.portal-divider-bottom{background-image:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABeQAAAAdCAYAAADLnWweAAAACXBIWXMAAAsSAAALEgHS3X78AAACEklEQVR4nO3YMWtTURjH4TdpxDs1t1AKBUtjHSx2aXFxszg59Dv5VfwYumV0cXRwC7RgYkK4GGoaiuhQCoIOJeJ7THye7T3TfzrDr/Xi7fg0Ik4DAP4xm9eteu+yfRwRMWlG9XQ2qSMiNs4/NZ3BeVN2Hatoq+r2Sm8A7ubo4ag67I2r2/tk92Bl//3FfOdqODgblt4BACylX3oAa+V1J25i/KvCQwDgF1/ufY8P9bebo96OiO2IiLj4PNgfXrwvNwyAv+7waB4vn1399PKxW2zMH5pNn8RwcPa49A4AYCnPSw9grfTbpRcAAAAAAMD/QJAHAAAAAIAEgjwAAAAAACQQ5AEAAAAAIIEgDwAAAAAACQR5AAAAAABIIMgDAAAAAEACQR4AAAAAABII8gAAAAAAkECQBwAAAACABII8AAAAAAAkEOQBAAAAACCBIA8AAAAAAAkEeQAAAAAASCDIAwAAAABAAkEeAAAAAAASCPIAAAAAAJBAkAcAAAAAgASCPAAAAAAAJBDkAQAAAAAggSAPAAAAAAAJBHkAAAAAAEggyAMAAAAAQAJBHgAAAAAAEgjyAAAAAACQQJAHAAAAAIAEnYjolx4BAL+zed2q9y7bxxERk2ZUT2eTOiJif3G/efTgaVN2Hatoq+r2Sm8A7mbj66h6825c3d4nuwcr++8v5jtXETEsvQMAWEq/9ADWyuAHAx5GitYsozEAAAAASUVORK5CYII=");background-color:#c488f4}
+main>.dashboard{border-top:0}
+main>.dashboard>.sidebar{background:#6d2dad;color:#fff;padding:48px 16px}
+main>.dashboard>.sidebar>p{font-size:18px;font-weight:900;letter-spacing:0;color:#fff;margin:0 0 26px}
+main>.dashboard>.sidebar .theme-list{gap:12px}
+main>.dashboard>.sidebar .theme-list>button{position:relative;border:0;border-radius:8px;min-height:48px;padding:15px 10px;color:#fff;font-size:16px;font-weight:500;line-height:1.35}
+main>.dashboard>.sidebar .theme-list>button:not(.active)::after{content:"";position:absolute;bottom:-6px;left:36px;right:10px;height:1px;background:#ffffff38}
+main>.dashboard>.sidebar .theme-list>button>span{font-size:14px;font-weight:900;color:#42b9eb;margin-right:6px}
+main>.dashboard>.sidebar .theme-list>button.active{background:#c488f4;color:#32104f;padding-left:10px}
+main>.dashboard>.sidebar .theme-list>button.active>span{color:#6d2dad}
+main>.dashboard>.sidebar .theme-list>button:focus-visible{outline:2px solid #fad049;outline-offset:2px}
+main>.dashboard>.sidebar .sidebar-catalogo{border:0;padding-top:0;margin-top:28px}
+main>.dashboard>.sidebar .sidebar-catalogo-btn{font-size:16px;font-weight:500;border-radius:999px;border:2px solid #c488f4;padding:7px 8px;gap:6px;background:transparent}
+main>.dashboard>.sidebar .sidebar-catalogo-btn svg{display:none}
+main>.dashboard>.sidebar .sidebar-catalogo-btn::before{content:"";width:24px;height:24px;flex:none;background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAACXBIWXMAAAsSAAALEgHS3X78AAABn0lEQVRIia2VsXHCMBSGP7h0LsIGYQPoVeBMEGcCnAlCpzKkVMcGgQ0YgRTqzQZkA1yoJoWETxaysO/473zG76T3vfffkxhdLhdi0srMgQLIvXDlnr2Q2Tm6MdAoBGhlcmALvCT21cBGyGw9CKCVWQNffSpzOgJ5qpsGoJXZAJ+RSg9YW6ZYu8LOkpAnlzyPJP/G2tDaGLFw5r6Lzg60Mqegsnchs31sg4NMsJ3NvPCrkNkhXDvWyhRB8u9UcgDXVYG18KpVbO2Y9hjWfSbDQU5Ya6566wLMve9k5RG11ruzcwPwdRqSPeL55B5gkLQy03trQkA+kBGur2IA38dFn6o8ld7vv9hhCwHQnoxOaWVKYHFv39iN286LLbQyW3eYUsl/gvAmCnDvFe1DswQqrUzpW6aVKbQyh0jyToB/2c2xx/+5q/Ie2gmZlX6gmSIhswo7FceeyWraXQMstTJbP3DzhwONxyval5mfeIu15HrphV03nUQBHmhC+yo5u079NV3W7oTMyiSgrxKQj4cAEpDfhwEikBrIHwoIQAiZVf82Rr781/6UbAAAAABJRU5ErkJggg==") center/contain no-repeat}
+main>.dashboard>.sidebar .sidebar-catalogo-btn:hover{background:#c488f4;color:#32104f}
+main>.dashboard>.sidebar .source-note{border:0;margin-top:34px;padding:0 8px;gap:8px;align-items:flex-start}
+main>.dashboard>.sidebar .source-note>i{font-size:0;width:22px;height:19px;flex:none;background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAATCAYAAACUef2IAAAACXBIWXMAAAsSAAALEgHS3X78AAABSUlEQVQ4jZWUvVXDMBRGr3OsmmyAN5CZAGjdkA3ICNkAswFs4BGgUYszAdYEkA1I7UIUkn2EkGTnO8eF/u77/PT0CmMMKY262QFbYBBSDcmNERUp8KibDngMpjUw+J+Q6udScPpX/urkBeqnYJvMgfeV4GvgAXgCPoAO8o63wAtQA3JlkEn3SXAkUO2C1MDdQrCb1eAgQJcDC6mKXI5j0Bb4zEGBI0C5Erjo0tM3wKLjBZcaW26+hix41E016qbHllFMz0KqGvsy/4Gjlzfq5gC0wFXC5V5INYy6qYAvf1FIVUCQY7exA24TLl+FVAdvXAfrc1pmsGs4XcLlybnsg/kQPDeq0r2wDvssoy6BNtFs0mBsLmPQM7CLuMyB572byCLYBlQtQMHVbGxcYhvNdFlnbC7fFoCT9s7l1p2bwYUxZqqGikzjvlS/j5uGTNFJGvgAAAAASUVORK5CYII=") center/contain no-repeat}
+main>.dashboard>.sidebar .source-note p{color:#fff;font-size:12px;line-height:1.45}
+main>.dashboard>.sidebar .source-note b{font-size:16px;font-weight:900;color:#fad049}
+main>.dashboard>.content{background:#f7f3fb}
+.portal-axis-title.section-title{margin:0 0 28px}
+.portal-axis-title.section-title p{font-size:12px;color:#8c45bc;letter-spacing:.04em;font-weight:500}
+.portal-axis-title.section-title h2{font-size:36px;line-height:1.15;letter-spacing:-.02em;font-weight:900;color:#6d2dad;margin:8px 0 0}
+section[aria-label="Explorar indicadores do eixo"]>.radar-explorer-heading span{font-size:12px;letter-spacing:.03em;color:#217b9b}
+section[aria-label="Explorar indicadores do eixo"]>.radar-explorer-heading h3{font-size:26px;font-weight:900;color:#13335a}
+section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger{font-size:16px;border:1px solid #13335a;border-radius:7px;padding:12px 14px;box-shadow:none}
+section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger svg{display:none}
+section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger::after{content:"";width:26px;height:16px;flex:none;background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAQCAYAAAAI0W+oAAAACXBIWXMAAAsSAAALEgHS3X78AAAA2UlEQVQ4jb3TvxGCMBTH8W9YQO+glw3UgwEYwRoanEQ3UQt6R2AAChjBPgVOgIXgaQ7zBzx/XS4v+ST37omu6/hHhB+lG6AEaqAFclkV7ZxLgzjLgVO/3MuqOAs/So/A4a2uAZKpmIIM2XojtWugDOJs+SMEAA+4Ave5mAa5yKqoPVkVNZDMwQxIDs8fMQezQV7QVMwW+YBcMRcEQIwNbBBnw2wtlK2mf8jOBfkKGbAbsHJBtJABc0JA6ZEaTc+cECNkgVkhVpAGs0bA0CM1QZyFQNjjpfVB4AGimogDf/QqcwAAAABJRU5ErkJggg==") center/contain no-repeat;transition:transform .2s}
+section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open::after{transform:rotate(180deg)}
+.portal-footer#sobre{background:#6d2dad;border:0;color:#fff;padding:44px 3vw;align-items:center}
+.portal-footer#sobre>div:first-child{font-size:26px;line-height:1.15}
+.portal-footer#sobre>div:first-child b{font-weight:900}
+.portal-footer#sobre>p{font-size:12px;color:#fff}
+.portal-footer#sobre .footer-links{flex-direction:column;align-items:flex-end;gap:12px;font-size:12px;color:#a9e5ff}
+@media(max-width:900px){
+ .portal-hero.intro{min-height:480px;padding:42px 24px}
+ .portal-hero .intro-content{width:min(100%,620px)}
+ main>.dashboard>.sidebar{padding:20px}
+ main>.dashboard>.sidebar>p{display:block;margin-bottom:14px}
+ main>.dashboard>.sidebar .theme-list{gap:6px;max-width:none}
+ main>.dashboard>.sidebar .theme-list>button{min-height:44px;white-space:nowrap}
+ main>.dashboard>.sidebar .theme-list>button:not(.active)::after{display:none}
+ main>.dashboard>.sidebar .sidebar-catalogo{margin-top:16px}
+ main>.dashboard>.sidebar .source-note{display:flex;margin-top:16px}
+ .portal-footer#sobre .footer-links{align-items:flex-start}
+}
+@media(max-width:560px){
+ .portal-hero.intro{min-height:460px;padding:30px 22px}
+ .portal-hero.intro::before{background-position:58% center}
+ .portal-hero .intro-content>p{font-size:16px;max-width:100%}
+ .portal-axis-title.section-title h2{font-size:28px}
+ section[aria-label="Explorar indicadores do eixo"]>.radar-explorer-heading h3{font-size:24px}
+ .portal-footer#sobre{padding:28px 22px;gap:18px}
+}
+@media print{.portal-hero.intro{min-height:0;color:#17385f;background:#fff;padding:20px}.portal-hero.intro::before{display:none}.portal-hero .intro-content>p,.portal-title-fallback>span:first-child{color:#17385f}.portal-brand .spm-official-logo{filter:none}.portal-explore,.portal-divider{display:none}}
