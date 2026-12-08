@@ -70,9 +70,19 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
 
   return <div className={estilos.galeria}>
     <h3 className={estilos.titulo}>Infográfico | {titulo}</h3>
-    {artes.map((arte, pagina) => (
-      <section key={arte.titulo} aria-label={arte.titulo} className={estilos.pagina}>
-        {paineisDaPagina(arte.titulo, arte.w, arte.h).map((painel, bloco) => (
+    {artes.map((arte, pagina) => {
+      const paineis = paineisDaPagina(arte.titulo, arte.w, arte.h);
+      if (!paineis.length) return null;
+      // Uma única escala mantém o encaixe original dos quadros no desktop.
+      const x = Math.min(...paineis.map(p => p.x));
+      const y = Math.min(...paineis.map(p => p.y));
+      const direita = Math.max(...paineis.map(p => p.x + p.w));
+      const base = Math.max(...paineis.map(p => p.y + p.h));
+      const mosaico = { x, y, w: direita - x, h: base - y, largo: true };
+      const vistas = [{ nome: "mosaico", paineis: [mosaico] }, { nome: "blocos", paineis }];
+      return <section key={arte.titulo} aria-label={arte.titulo} className={estilos.pagina}>
+        {vistas.map(vista => <div key={vista.nome} className={vista.nome === "mosaico" ? estilos.mosaico : estilos.blocos}>
+        {vista.paineis.map((painel, bloco) => (
           <div key={bloco} className={estilos.moldura} data-largo={painel.largo || undefined}>
             <div className={estilos.arte} style={{
               "--arte-unidade": `${100 / painel.w}cqw`,
@@ -91,7 +101,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                     item.y + item.h > painel.y && item.y < painel.y + painel.h;
                 if (!pertence) return null;
                 const { box, text, media, svg } = item;
-                const filtro = `${id}-cor-${pagina}-${bloco}-${i}`;
+                const filtro = `${id}-cor-${pagina}-${vista.nome}-${bloco}-${i}`;
                 return <div key={i} className={estilos.camada} style={{
                   left: escala(item.x - painel.x), top: escala(item.y - painel.y), width: escala(item.w),
                   height: escala(item.h), opacity: item.o,
@@ -124,7 +134,8 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
             </div>
           </div>
         ))}
-      </section>
-    ))}
+        </div>)}
+      </section>;
+    })}
   </div>;
 }
