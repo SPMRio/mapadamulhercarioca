@@ -894,3 +894,6 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 .radar-baianas-grid .radar-history-note{margin:12px 0 0;line-height:1.5}
 .radar-editorial-content a{color:#6d2dad;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:560px){.radar-baianas-table th,.radar-baianas-table td{padding:10px 8px;font-size:13px}}
+
+/* Alinhamento dos textos editoriais nos cards. */
+.radar-editorial-paragraphs p,.radar-world-card .radar-editorial-paragraphs p{text-align:justify;text-align-last:start;hyphens:auto;}
