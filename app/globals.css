@@ -1,7 +1,7 @@
 /* Tipografia institucional — arquivos locais em public. */
-@font-face{font-family:"Cera Pro";src:url("/Cera%20Pro%20Regular%20(1).otf") format("opentype");font-style:normal;font-weight:400;font-display:swap}
-@font-face{font-family:"Cera Pro";src:url("/Cera%20Pro%20Medium%20(1).otf") format("opentype");font-style:normal;font-weight:500;font-display:swap}
-@font-face{font-family:"Cera Pro";src:url("/Cera%20Pro%20Black%20(1).otf") format("opentype");font-style:normal;font-weight:900;font-display:swap}
+@font-face{font-family:"Cera Pro";src:url("/Cera%20Pro%20Regular%20(1).otf") format("opentype");font-style:normal;font-weight:400;font-display:block}
+@font-face{font-family:"Cera Pro";src:url("/Cera%20Pro%20Medium%20(1).otf") format("opentype");font-style:normal;font-weight:500;font-display:block}
+@font-face{font-family:"Cera Pro";src:url("/Cera%20Pro%20Black%20(1).otf") format("opentype");font-style:normal;font-weight:900;font-display:block}
 :root{--purple:#7030b5;--lilac:#bd7ce8;--navy:#17385f;--blue:#42b3df;--yellow:#ffd34d;--paper:#fbfaf8;--ink:#18385d}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Cera Pro",Arial,sans-serif}button,select{font:inherit}button,a{transition:.2s ease}a{color:inherit;text-decoration:none}.color-band{height:11px;display:grid;grid-template-columns:28% 20% 9% 31% 4% 8%}.color-band i:nth-child(1),.color-band i:nth-child(6){background:var(--purple)}.color-band i:nth-child(2){background:var(--navy)}.color-band i:nth-child(3){background:var(--blue)}.color-band i:nth-child(4){background:var(--lilac)}.color-band i:nth-child(5){background:var(--yellow)}
 .topbar{height:112px;display:flex;align-items:center;gap:56px;padding:0 5.5vw;border-bottom:1px solid #ddd7e0;background:#fff}.brand{display:grid;grid-template-columns:auto auto;line-height:.78;color:var(--purple)}.brand span{grid-column:1;font-size:10px;font-weight:900;letter-spacing:.18em}.brand b{grid-column:1;font-size:19px}.brand em{grid-column:2;grid-row:1/3;align-self:center;font-size:12px;font-style:normal;font-weight:900;margin-left:7px}.topbar nav{display:flex;gap:36px;margin-left:auto;font-size:14px;font-weight:500}.topbar nav a:hover{color:var(--purple)}.download{border:0;background:var(--navy);color:#fff;padding:14px 18px;font-weight:900}.download span{color:var(--yellow);margin-left:10px}.download:hover{background:var(--purple)}
 .intro{padding:74px 6vw 64px;background:#fff;position:relative;overflow:hidden}.intro:after{content:"";position:absolute;right:-130px;top:-210px;width:460px;height:460px;border:90px solid #f1e3fb;border-radius:50%}.eyebrow{display:flex;align-items:center;gap:16px;color:var(--purple);font-size:12px;font-weight:900;letter-spacing:.14em}.eyebrow:before{content:"";width:44px;height:4px;background:var(--yellow)}.eyebrow i{font-style:normal;color:var(--yellow);font-size:22px}.intro h1{font-size:clamp(48px,6vw,88px);letter-spacing:-.055em;line-height:.92;margin:24px 0;color:var(--purple);max-width:900px}.intro p{font-size:18px;line-height:1.55;max-width:680px;margin:0;color:#526b88}.meta{margin-top:46px;display:flex;gap:48px;font-size:11px;color:#6c7e92}.meta span{padding-left:12px;border-left:3px solid var(--blue)}
@@ -627,3 +627,31 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
  .portal-footer#sobre{padding:28px 22px;gap:18px}
 }
 @media print{.portal-hero.intro{min-height:0;color:#17385f;background:#fff;padding:20px}.portal-hero.intro::before{display:none}.portal-hero .intro-content>p,.portal-title-fallback>span:first-child{color:#17385f}.portal-brand .spm-official-logo{filter:none}.portal-explore,.portal-divider{display:none}}
+
+/* Ajuste de acabamento da identidade 2026 — somente a moldura do portal. */
+.portal-hero.intro{align-items:flex-start;padding:32px 6.5vw 58px}
+.portal-hero .intro-content{width:min(100%,700px);max-width:700px}
+.portal-hero .portal-brand{margin:0 0 24px}
+.portal-hero .portal-title{position:relative;display:block;width:clamp(280px,34vw,450px);max-width:100%;aspect-ratio:398/216;margin:0 0 28px;overflow:hidden}
+.portal-hero .portal-title-art{display:block;position:absolute;width:121.608%;height:auto;max-width:none;left:-8.543%;top:-23.611%}
+.portal-hero .intro-content>p{max-width:650px}
+.portal-hero .portal-explore{display:inline-flex;margin-top:34px;padding:0;background:transparent;border-radius:999px;max-width:100%;line-height:0}
+.portal-hero .portal-explore-art{display:block;width:300px;max-width:100%;height:auto}
+.portal-divider{width:100%;height:clamp(12px,1.5vw,24px);overflow:hidden;line-height:0;background-size:100% 100%;background-repeat:no-repeat}
+.portal-divider-top{background:linear-gradient(90deg,#42b9eb 0 58.02%,#c488f4 58.02% 68.40%,#13335a 68.40% 79.59%,#fad049 79.59% 83.14%,#6d2dad 83.14% 100%)}
+.portal-divider-bottom{background:linear-gradient(90deg,#42b9eb 0 28.65%,#13335a 28.65% 53.78%,#fad049 53.78% 57.16%,#c488f4 57.16% 100%)}
+section[aria-label="Explorar indicadores do eixo"]>.radar-explorer-heading span{font-size:16px;line-height:1.25;letter-spacing:.03em;color:#217b9b}
+section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger::after{width:14px;height:14px;background:none;border:solid #13335a;border-width:0 4px 4px 0;transform:translateY(-3px) rotate(45deg);margin-right:5px}
+section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open::after{transform:translateY(3px) rotate(225deg)}
+@media(max-width:900px){
+ .portal-hero.intro{padding:24px 24px 44px}
+ .portal-hero .portal-title{width:clamp(245px,46vw,390px)}
+ .portal-hero .portal-explore-art{width:280px}
+}
+@media(max-width:560px){
+ .portal-hero.intro{padding:20px 22px 36px}
+ .portal-hero .portal-brand{margin-bottom:20px}
+ .portal-hero .portal-title{width:min(100%,320px);margin-bottom:22px}
+ .portal-hero .portal-explore{margin-top:26px}
+ .portal-hero .portal-explore-art{width:260px}
+}
