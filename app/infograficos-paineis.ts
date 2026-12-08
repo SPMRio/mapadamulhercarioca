@@ -56,7 +56,30 @@ const paineisPorPagina: Record<string, Painel[]> = {
   ],
 };
 
+// Violência: limites nas coordenadas originais de 559 × 794, sem margens de impressão.
+const paineisViolencia: Record<string, Painel[]> = {
+  "VIOLÊNCIA 1": [
+    [19, 66, 540, 252], [19, 252, 282, 421], [282, 252, 540, 421],
+    [19, 421, 540, 776.5],
+  ],
+  "VIOLÊNCIA 2": [
+    [19, 66, 540, 316.5], [19, 316.5, 223, 764.5], [223, 316.5, 540, 764.5],
+  ],
+  "VIOLÊNCIA 3": [
+    [19, 66, 540, 314.5], [19, 314.5, 540, 492],
+    [19, 492, 540, 659.3], [19, 659.3, 540, 791.5],
+  ],
+};
+
 export function paineisDaPagina(titulo: string, largura: number, altura: number) {
+  const violencia = paineisViolencia[titulo];
+  if (violencia) return violencia.map(([esquerda, topo, direita, base]) => ({
+    x: esquerda * largura / 559,
+    y: topo * altura / 794,
+    w: (direita - esquerda) * largura / 559,
+    h: (base - topo) * altura / 794,
+    largo: direita - esquerda >= 400,
+  }));
   return (paineisPorPagina[titulo] ?? []).map(([esquerda, topo, direita, base]) => ({
     x: esquerda * largura / 250,
     y: topo * altura / 355,
