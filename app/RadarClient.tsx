@@ -2110,12 +2110,54 @@ function prepararPatrulhaPorZona(dados:DadoEixo01[]){
   return {zonas,totais,calculados,ausentes};
 }
 
+function totalizarAtendimentosPorAno(dados: DadoEixo01[]): DadoEixo01[] {
+  const grupos = new Map<string, Map<number, DadoEixo01>>();
+  const outros: DadoEixo01[] = [];
+
+  for (const dado of dados) {
+    const periodo = dado.periodo.trim();
+    const mes = identificarMes(periodo);
+    const ano = mes ? String(mes.ano) : periodo;
+    if (!/^\d{4}$/.test(ano) || ehPercentual(dado) || dado.tipo_valor === "texto") {
+      outros.push(dado);
+      continue;
+    }
+    if (String(dado.valor).trim() === "" || !Number.isFinite(Number(dado.valor))) continue;
+
+    const chave = JSON.stringify([ano, chaveSerieHistorica(dado), dado.escala ?? ""]);
+    const meses = grupos.get(chave) ?? new Map<number, DadoEixo01>();
+    grupos.set(chave, meses);
+    const indice = mes?.mes ?? 0;
+    const anterior = meses.get(indice);
+    if (!anterior || (dado.atualizado_em ?? "") > (anterior.atualizado_em ?? "")) {
+      meses.set(indice, dado);
+    }
+  }
+
+  for (const meses of grupos.values()) {
+    const anual = meses.get(0);
+    if (anual) {
+      outros.push({ ...anual, periodo: anual.periodo.trim() });
+      continue;
+    }
+    const registros = [...meses.values()];
+    const base = registros[0];
+    const periodo = String(identificarMes(base.periodo)!.ano);
+    const valor = registros.reduce((total, dado) => total + Number(dado.valor), 0);
+    outros.push({ ...base, periodo, valor });
+  }
+
+  return outros;
+}
+
 function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; aba: "grafico" | "tabela"; indicadores:Indicador[] }) {
   const [escolha,setEscolha]=useState("");
   const [alvoPeriodo,setAlvoPeriodo]=useState<HTMLElement|null>(null);
   useEffect(()=>{setAlvoPeriodo(document.getElementById("radar-periodo-tags"));},[indicador.indicador_id]);
   const [visao,setVisao]=useState<"atual"|"historico">("atual");
-  const registrosOriginais=dados.filter(d=>d.id_indicador===indicador.indicador_id);
+  const registrosIndicador = dados.filter(d => d.id_indicador === indicador.indicador_id);
+  const atendimentosAnuais = /^Atendimentos especializados a mulheres em situação de violência realizados[.]?$/i.test(tituloPublico(indicador.titulo));
+  const registrosOriginais = atendimentosAnuais ? totalizarAtendimentosPorAno(registrosIndicador) : registrosIndicador;
   const tipo=tipoIndicador(indicador);
   const registros=aba==="grafico"&&tipo!=="tabela"?normalizarRotulosEtarios(registrosOriginais,indicador.titulo):registrosOriginais;
   if(aba==="grafico"&&ehCard(tipo))return <CardsIndicador indicador={indicador} dados={registrosOriginais} tipo={tipo}/>;
@@ -2137,7 +2179,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   const comparativoRaca=tipoRaca&&aba==="grafico"?prepararComparativoMulheresPorRaca(dados,historicoOriginal,indicadores,tipoRaca):null;
   const comparativoNaPrincipal=temHistorico&&["linhas","comparativo"].includes(tipo)&&comparativoRaca!==null&&comparativoRaca.principal.length>0;
   const generoNaPrincipal=temHistorico&&["linhas","comparativo"].includes(tipo)&&["8.3.1","8.3.3","8.5.1"].includes(indicador.indicador_id);
-  const comparacaoAnual=aba==="grafico" && tipo!=="tabela" && INDICADORES_COMPARACAO_ANUAL.has(indicador.indicador_id) && historicoOriginal.length>0;
+  const comparacaoAnual=aba==="grafico" && tipo!=="tabela" && !atendimentosAnuais && INDICADORES_COMPARACAO_ANUAL.has(indicador.indicador_id) && historicoOriginal.length>0;
   const orientacaoAnual=orientacaoBarrasAnual(tipo);
   const mostrarHistorico=temHistorico && visao==="historico";
   const periodos=Array.from(new Set(registros.filter(d=>tipo==="tabela"||(String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)))).map(d=>d.periodo.trim()).filter(Boolean)))
