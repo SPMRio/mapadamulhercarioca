@@ -723,3 +723,13 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
     grid-template-columns: 1fr;
   }
 }
+
+/* Comparações anuais e legendas compactas dos indicadores revisados. */
+.radar-annual-chart .radar-annual-panel{display:grid;gap:16px;margin-bottom:18px}
+.radar-annual-chart .radar-annual-group{display:grid;gap:10px;padding:0 0 16px;border-bottom:1px solid #e8e0ec}
+.radar-annual-chart .radar-annual-group:last-child{border-bottom:0}
+.radar-annual-chart .radar-annual-group h4{margin:0;color:#13335a;font-size:15px;font-weight:700}
+.radar-annual-chart .radar-horizontal-meta strong{font-size:14px}
+.radar-annual-chart .radar-horizontal-axis{margin-bottom:0}
+.radar-view-legend.radar-legend-compact{font-size:11px;gap:8px 12px;margin-bottom:14px}
+@media(max-width:560px){.radar-annual-chart .radar-horizontal-meta strong{font-size:12px;white-space:normal;text-align:right}}
