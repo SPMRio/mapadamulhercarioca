@@ -322,7 +322,10 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                     item.y + item.h > painel.y && item.y < painel.y + painel.h;
                 if (!pertence) return null;
                 const { box, text, svg } = item;
-                const media = item.media && /^VIOLÊNCIA [123]$/.test(arte.titulo) &&
+                const media = arte.titulo === "CUIDADOS" && [0,6,7,8,14].includes(i) && item.media &&
+                  /\/(?:MAEF1gKyX2U-1|MAG-2Hkp_yw-1)\.svg$/.test(item.media.url)
+                  ? {...item.media, url: item.media.url.replace(/\.svg$/, "-nitido.svg")}
+                  : item.media && /^VIOLÊNCIA [123]$/.test(arte.titulo) &&
                   /\/(?:02-21|02-22|03-30|03-43|03-11|03-45|03-46|04-109|MAEHgaO-bzI-1)\.svg$/.test(item.media.url)
                   ? {...item.media, url: item.media.url+"?v=violencia-revisao-2"}
                   : item.media;
