@@ -1934,7 +1934,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
       <button type="button" className={visao==="atual"?"active":""} aria-pressed={visao==="atual"} onClick={()=>setVisao("atual")}>Visualização principal</button>
       <button type="button" className={visao==="historico"?"active":""} aria-pressed={visao==="historico"} onClick={()=>setVisao("historico")}>Evolução histórica</button>
     </div>}
-    {aba==="grafico" && !mostrarHistorico && !comparativoNaPrincipal && !generoNaPrincipal && !comparacaoAnual && alvoPeriodo && periodos.length>0 && createPortal(
+    {aba==="grafico" && !mostrarHistorico && !comparativoNaPrincipal && !generoNaPrincipal && (!comparacaoAnual||periodos.length===1) && alvoPeriodo && periodos.length>0 && createPortal(
       periodos.length===1 ? <span style={{display:"inline-flex",alignItems:"center",background:"#f2edf7",color:"#17365a",borderRadius:18,padding:"8px 14px",fontSize:12,fontWeight:600}}>{exibirPeriodo(periodos[0])}</span> :
       permite ? <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
         <label htmlFor="radar-periodo-principal" style={{fontSize:12,fontWeight:600,color:"#17365a"}}>{periodos.every(p=>/^\d{4}$/.test(p))?"Selecione o ano":"Selecione o período"}</label>
@@ -2190,6 +2190,19 @@ function GraficoColunasPorIdade({dados,formatar}:{dados:DadoEixo01[];formatar:(d
   </div>;
 }
 
+// Quando o catálogo define pizza, o recorte pode estar no território,
+// não apenas nas colunas de categoria ou série.
+function dimensaoPizza(dados:DadoEixo01[]):"categoria"|"serie"|"territorio"{
+  const distintos=(valores:string[])=>new Set(valores.map(v=>v.trim()).filter(Boolean)).size;
+  const categorias=distintos(dados.map(d=>d.categoria_recorte));
+  const series=distintos(dados.map(d=>d.serie_subrecorte));
+  if(categorias>1)return "categoria";
+  if(series>1)return "serie";
+  const compativeis=new Set(dados.map(d=>JSON.stringify([d.periodo.trim(),d.categoria_recorte.trim(),d.serie_subrecorte.trim(),d.metrica?.trim()??"",d.unidade_dado?.trim()??"",d.tipo_valor?.trim()??"",d.escala?.trim()??""]))).size===1;
+  if(compativeis&&dados.every(d=>!!d.territorio.trim())&&distintos(dados.map(d=>d.territorio))>1&&!dados.some(ehPercentual))return "territorio";
+  return "categoria";
+}
+
 function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; aba: "grafico" | "tabela" }) {
   const [metrica, setMetrica] = useState("");
   const [ordem, setOrdem] = useState<"maior" | "menor">("maior");
@@ -2231,19 +2244,24 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   // Nunca acrescenta linhas de total como uma fatia adicional.
   if (tipo === "pizza" && aba === "grafico") {
     const eTotal = (nome: string) => /^(total|total geral|população total)$/i.test(nome.trim());
-    const etiquetas = validos.map(d => d.categoria_recorte.trim() || d.serie_subrecorte.trim()).filter(Boolean);
-    const usarSerie = new Set(etiquetas).size <= 1 &&
-      new Set(validos.map(d => d.serie_subrecorte.trim()).filter(Boolean)).size > 1;
-    const nomeFatia = (d: DadoEixo01) => usarSerie
-      ? d.serie_subrecorte.trim() || d.categoria_recorte.trim()
+    const dimensao=dimensaoPizza(validos);
+    const nomeFatia = (d: DadoEixo01) => dimensao==="territorio" ? d.territorio.trim()
+      : dimensao==="serie" ? d.serie_subrecorte.trim() || d.categoria_recorte.trim()
       : d.categoria_recorte.trim() || d.serie_subrecorte.trim();
     const grupos = new Map<string, number>();
+    const conflitosTerritoriais=new Set<string>();
     for (const d of validos) {
       const nome = nomeFatia(d);
       const valor = valorExibicao(d);
       if (!nome || eTotal(nome) || !Number.isFinite(valor) || valor < 0) continue;
-      grupos.set(nome, (grupos.get(nome) ?? 0) + valor);
+      if(dimensao==="territorio"){
+        // Um total municipal não é uma zona adicional; não contar duas vezes.
+        if(/^(?:rio de janeiro|munic[ií]pio do rio de janeiro|cidade do rio de janeiro)$/i.test(nome))continue;
+        if(grupos.has(nome)&&grupos.get(nome)!==valor)conflitosTerritoriais.add(nome);
+        else grupos.set(nome,valor);
+      }else grupos.set(nome, (grupos.get(nome) ?? 0) + valor);
     }
+    if(conflitosTerritoriais.size)return <div className="radar-chart-empty"><p>Há valores divergentes para um mesmo território. Consulte a tabela de dados.</p></div>;
     const fatias = Array.from(grupos, ([nome, valor]) => ({ nome, valor })).filter(f => f.valor > 0);
     const etarias = dimensaoEtaria(fatias.map(f=>f.nome),indicador.titulo);
     if(etarias || indicador.indicador_id==="2.1.92" || fatias.some(f=>ordemEscolaridade(f.nome,indicador.indicador_id)!==null))fatias.sort((a,b)=>compararCategoriasGrafico(a.nome,b.nome,0,0,etarias,indicador.indicador_id==="2.1.92",indicador.indicador_id));
@@ -2302,7 +2320,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
         </div>}
       </div>
       <div className="radar-pie-legend">
-        <strong>Distribuição por categoria</strong>
+        <strong>{dimensao==="territorio"?"Distribuição por território":"Distribuição por categoria"}</strong>
         {partes.map(f => <div className="radar-pie-legend-item" key={f.nome}>
           <span className="radar-pie-legend-name"><i style={{background:f.cor}}/>{f.nome}</span>
           {!percentual && <b>{f.valorExibido}</b>}
