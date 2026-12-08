@@ -77,9 +77,24 @@ type Indicador = {
   territorialidade: string;
   fonte: string;
   link_fonte: string;
+  data_extracao?: string;
   nota: string;
   observacoes: string;
 };
+
+function formatarDataExtracao(valor?: string): string {
+  const texto = valor?.trim() ?? "";
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(texto);
+  const brasileira = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto);
+  const ano = iso?.[1] ?? brasileira?.[3];
+  const mes = iso?.[2] ?? brasileira?.[2].padStart(2, "0");
+  const dia = iso?.[3] ?? brasileira?.[1].padStart(2, "0");
+  if (!ano || !mes || !dia) return "";
+
+  const data = new Date(`${ano}-${mes}-${dia}T00:00:00Z`);
+  if (!Number.isFinite(data.getTime()) || data.getUTCDate() !== Number(dia)) return "";
+  return `${dia}/${mes}/${ano}`;
+}
 
 type DadoCuidado = {
   indicador_id: string;
@@ -2892,6 +2907,7 @@ export default function RadarClient({
     ).sort((a, b) => a.indicador_id.localeCompare(b.indicador_id, "pt-BR", { numeric: true, sensitivity: "base" })), [indicadores, tema],
   );
   const selecionado = indicadoresDoTema.find(item => item.indicador_id === indicadorId);
+  const dataExtracao = formatarDataExtracao(selecionado?.data_extracao);
   const tipoSelecionado=selecionado?tipoIndicador(selecionado):"";
   const temDadosPublicados=!!selecionado&&dadosEixo01.some(d=>d.id_indicador===selecionado.indicador_id);
   const dadosContingencia=selecionado&&tipoSelecionado==="tabela"&&!temDadosPublicados
@@ -3179,6 +3195,9 @@ export default function RadarClient({
                           <p>{selecionado.fonte?.trim() || "Fonte não cadastrada"}</p>
                         )}
                       </div>
+                      {dataExtracao && (
+                        <div><strong>Data de extração</strong><p>{dataExtracao}</p></div>
+                      )}
                       <div>
                         <strong>Última atualização do indicador</strong>
                         <p>{selecionado.atualizado_em

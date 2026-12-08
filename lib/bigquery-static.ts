@@ -24,6 +24,7 @@ export type IndicadorRegistro = {
   nota: string;
   observacoes: string;
   tipo_visualizacao: string;
+  data_extracao?: string;
   atualizado_em?: string;
 };
 export type DadoEixo01Registro = {
@@ -229,6 +230,7 @@ async function catalogo() {
     territorialidade: String(row.territorialidade ?? ""),
     fonte: String(row.fonte ?? ""),
     link_fonte: String(row.link_fonte ?? ""),
+    data_extracao: String(row.data_extracao ?? row.data_de_extracao ?? "").trim(),
     nota: String(row.nota_metodologica ?? row.nota_indicador ?? row.nota ?? ""),
     observacoes: String(row.nota_metodologica ?? row.observacoes ?? ""),
     tipo_visualizacao: String(row.tipo_visualizacao ?? (indicador_id === "1.2.1" ? "linhas" : "")),
@@ -293,7 +295,7 @@ async function valoresEixo(numero: string): Promise<DadoEixo01Registro[]> {
 // A importação pode invalidar imediatamente o cache via /api/revalidate.
 // Como garantia, os dados também são atualizados automaticamente após 2 minutos.
 // Assim os 12 eixos funcionam sem mudanças de código ou publicações manuais.
-export const getIndicadores = unstable_cache(catalogo, ["mapa-catalogo-v10-todos-eixos"], {
+export const getIndicadores = unstable_cache(catalogo, ["mapa-catalogo-v11-todos-eixos"], {
   tags: ["mapa-indicadores"], revalidate: 120,
 });
 // O argumento numero faz parte da chave de cache, isolando cada um dos 12 eixos.
