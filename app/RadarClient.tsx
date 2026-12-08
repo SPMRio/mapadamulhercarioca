@@ -1751,7 +1751,8 @@ function dadoNumericoCard(d:DadoEixo01):boolean{
   return d.tipo_valor?.trim().toLowerCase()!=="texto"&&String(d.valor??"").trim()!==""&&Number.isFinite(Number(d.valor));
 }
 function conteudoCards(indicador:Indicador,dados:DadoEixo01[]){
-  const textos=dados.filter(d=>d.texto?.trim());
+  const editorial=["11.1.3","10.2.1"].includes(indicador.indicador_id);
+  const textos=dados.filter(d=>d.texto?.trim()&&(!editorial||(d.texto.trim().length>100&&!/^observa[cç][õo]es\s*\|/i.test(d.texto.trim()))));
   if(textos.length)return textos;
   const revisao=TEXTOS_REVISAO[indicador.indicador_id];
   if(!revisao)return [];
@@ -1772,10 +1773,57 @@ function separarCardsTextuais(texto:string,id:string):{titulo:string;texto:strin
   if(atual.texto.trim())partes.push({...atual,texto:atual.texto.trim()});
   return partes;
 }
+// 11.1.3: duas tabelas independentes, como na edição oficial de 2025.
+// Nunca somar certificados e barracas, nem calcular um total territorial ausente.
+type LinhaBaianas={nome:string;valor:number};
+const BAIANAS_FONTE_2025="https://mulher.prefeitura.rio/wp-content/uploads/sites/41/2026/03/MMC2025_VFRGB.pdf#page=259";
+function tabelasBaianas(dados:DadoEixo01[]){
+  const norm=(v:string|undefined)=>(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  const defs=[
+    {titulo:"Certificados emitidos",coluna:"Ano",tipo:"certificados",referencia:[{nome:"2024",valor:24},{nome:"2025",valor:10},{nome:"Total",valor:34}]},
+    {titulo:"Barracas de acarajé mapeadas",coluna:"Região da cidade",tipo:"barracas",referencia:[{nome:"Centro e Pequena África",valor:3},{nome:"Zona Norte",valor:6},{nome:"Zona Oeste",valor:9},{nome:"Total",valor:29}]}
+  ];
+  return defs.map(def=>{
+    const candidatos=dados.filter(d=>norm([d.serie_subrecorte,d.metrica,d.unidade_dado].filter(Boolean).join(" ")).includes(def.tipo));
+    const linhas=new Map<string,LinhaBaianas>();
+    const conflitos=new Set<string>();
+    for(const d of candidatos){
+      if(!dadoNumericoCard(d)||!Number.isSafeInteger(Number(d.valor))||Number(d.valor)<0)continue;
+      const categoria=d.categoria_recorte.trim();
+      const nome=/^total(?: geral)?$/i.test(categoria)?"Total":categoria||(def.tipo==="certificados"?d.periodo.trim():d.territorio.trim());
+      if(!nome)continue;
+      const k=norm(nome);
+      if(linhas.has(k)&&linhas.get(k)?.valor!==Number(d.valor))conflitos.add(k);
+      else linhas.set(k,{nome,valor:Number(d.valor)});
+    }
+    for(const k of conflitos)linhas.delete(k);
+    const referencia=linhas.size===0&&conflitos.size===0;
+    const itens=referencia?def.referencia:[...linhas.values()].sort((a,b)=>a.nome==="Total"?1:b.nome==="Total"?-1:a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
+    const total=itens.find(l=>l.nome==="Total")?.valor;
+    const soma=itens.filter(l=>l.nome!=="Total").reduce((n,l)=>n+l.valor,0);
+    return {...def,itens,referencia,conflitos:conflitos.size,total,soma};
+  });
+}
+function TabelasBaianas({dados}:{dados:DadoEixo01[]}){
+  return <div className="radar-editorial-grid radar-baianas-grid">
+    {tabelasBaianas(dados).map(t=><article key={t.tipo} className="radar-editorial-card">
+      <h4>{t.titulo}</h4>
+      <div className="radar-data-table-wrap"><table className="radar-baianas-table">
+        <thead><tr><th scope="col">{t.coluna}</th><th scope="col">Número absoluto</th></tr></thead>
+        <tbody>{t.itens.map(l=><tr key={l.nome} className={l.nome==="Total"?"is-total":""}><th scope="row">{l.nome}</th><td>{l.valor.toLocaleString("pt-BR")}</td></tr>)}</tbody>
+      </table></div>
+      {t.conflitos>0&&<p className="radar-history-note">Há registros divergentes; os valores conflitantes não foram apresentados.</p>}
+      {t.total!==undefined&&t.soma!==t.total&&<p className="radar-history-note">O total informado pela fonte é {t.total.toLocaleString("pt-BR")}. As linhas detalhadas somam {t.soma.toLocaleString("pt-BR")}; a diferença não foi distribuída entre as categorias.</p>}
+      <p className="radar-history-note">{t.referencia?<a href={BAIANAS_FONTE_2025} target="_blank" rel="noopener noreferrer">Fonte: Mapa da Mulher Carioca 2025, p. 259 (SMC).</a>:"Fonte: dados publicados do indicador."}</p>
+    </article>)}
+  </div>;
+}
+
 function CardsIndicador({indicador,dados,tipo}:{indicador:Indicador;dados:DadoEixo01[];tipo:string}){
   const registros=[...dados].sort((a,b)=>(a.ordem??0)-(b.ordem??0));
   const textos=conteudoCards(indicador,registros);
-  const numeros=tipo==="cards"?registros.filter(dadoNumericoCard):[];
+  const baianas=indicador.indicador_id==="11.1.3";
+  const numeros=tipo==="cards"&&!baianas?registros.filter(dadoNumericoCard):[];
   const vistos=new Set<string>();
   const narrativas=textos.flatMap(d=>{
     // A descrição de uma métrica já aparece no seu card numérico.
@@ -1786,7 +1834,7 @@ function CardsIndicador({indicador,dados,tipo}:{indicador:Indicador;dados:DadoEi
     vistos.add(chave);
     return separarCardsTextuais(texto,indicador.indicador_id).map(parte=>({...parte,titulo:parte.titulo||d.categoria_recorte||d.serie_subrecorte||"",periodo:d.periodo,territorio:d.territorio}));
   });
-  if(!narrativas.length&&!numeros.length)return <div className="radar-chart-empty"><p>Conteúdo ainda não disponível para este indicador.</p></div>;
+  if(!baianas&&!narrativas.length&&!numeros.length)return <div className="radar-chart-empty"><p>Conteúdo ainda não disponível para este indicador.</p></div>;
   const paragrafos=(t:string)=>t.trim().split(/\r?\n\s*\r?\n/).filter(p=>p.trim()).map((p,i)=><p key={i}>{p.trim()}</p>);
   return <div className="radar-editorial-content">
     {narrativas.length>0&&<div className={"radar-editorial-grid"+(narrativas.length===1?" is-single":"")}>
@@ -1796,6 +1844,8 @@ function CardsIndicador({indicador,dados,tipo}:{indicador:Indicador;dados:DadoEi
         <div className="radar-editorial-paragraphs">{paragrafos(n.texto)}</div>
       </article>)}
     </div>}
+    {baianas&&<TabelasBaianas dados={registros}/>}
+    {TEXTOS_REVISAO[indicador.indicador_id]?.fonte&&<p className="radar-history-note"><a href={TEXTOS_REVISAO[indicador.indicador_id].fonte} target="_blank" rel="noopener noreferrer">{TEXTOS_REVISAO[indicador.indicador_id].rotuloFonte||"Consultar fonte institucional"}</a></p>}
     {numeros.length>0&&<div className="radar-world-grid">
       {numeros.map((d,i)=><article className="radar-world-card" key={i}>
         {(d.periodo||d.territorio)&&<span className="radar-world-card-label">{[d.periodo?exibirPeriodo(d.periodo):"",d.territorio].filter(Boolean).join(" · ")}</span>}
@@ -2729,7 +2779,7 @@ export default function RadarClient({
   const tipoSelecionado=selecionado?tipoIndicador(selecionado):"";
   const cardSelecionado=ehCard(tipoSelecionado);
   const cardTemNumeros=cardSelecionado&&dadosEixo01.some(d=>d.id_indicador===selecionado?.indicador_id&&dadoNumericoCard(d));
-  const exibirAbas=tipoSelecionado!=="tabela"&&(!cardSelecionado||cardTemNumeros);
+  const exibirAbas=tipoSelecionado!=="tabela"&&selecionado?.indicador_id!=="11.1.3"&&(!cardSelecionado||cardTemNumeros);
 
   const indicadoresCatalogo = useMemo(() => {
     const normalizar = (valor: string) => valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
