@@ -868,3 +868,16 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 .radar-annual-panels>section{min-width:0}
 .radar-annual-panels>section>h4{margin:16px 24px 0;color:#13335a;font-size:16px}
 @media(max-width:680px){.radar-annual-vertical .radar-grouped-category:has(.radar-annual-slot:nth-child(2)) .radar-annual-value{display:none}}
+
+/* Cards editoriais do dicionário: textos completos, sem aparência de gráfico vazio. */
+.radar-editorial-content{display:grid;gap:20px;padding:clamp(16px,2.5vw,32px);min-width:0;font-family:"Cera Pro",Arial,sans-serif}
+.radar-editorial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.radar-editorial-grid.is-single{grid-template-columns:minmax(0,1fr)}
+.radar-editorial-card{min-width:0;background:#fff;border:1px solid #e1d5e9;border-top:4px solid #6d2dad;border-radius:14px;padding:clamp(20px,2.5vw,32px)}
+.radar-editorial-card h4{font-size:clamp(19px,1.6vw,24px);line-height:1.25;font-weight:900;color:#6d2dad;margin:0 0 16px;overflow-wrap:anywhere}
+.radar-editorial-meta{display:block;font-size:12px;font-weight:500;color:#63718a;margin-bottom:12px}
+.radar-editorial-paragraphs{display:grid;gap:14px;max-width:100%;min-width:0}
+.radar-editorial-paragraphs p,.radar-world-card .radar-editorial-paragraphs p{font-size:16px;font-weight:400;line-height:1.65;color:#13335a;margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.radar-editorial-grid.is-single .radar-editorial-paragraphs{max-width:94ch}
+@media(max-width:850px){.radar-editorial-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.radar-editorial-content{padding:14px;gap:14px}.radar-editorial-card{padding:18px}.radar-editorial-paragraphs p,.radar-world-card .radar-editorial-paragraphs p{font-size:15px}}
