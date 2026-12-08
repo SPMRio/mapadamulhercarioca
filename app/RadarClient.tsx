@@ -1564,7 +1564,7 @@ function GraficoComRolagem({ children, rotulo }: { children: ReactNode; rotulo: 
   </>;
 }
 
-function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=false,temTotal=true,compacto=false,individualInicial=false,avisarTotal=true}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string;comparativoRaca?:boolean;principal?:boolean;temTotal?:boolean;compacto?:boolean;individualInicial?:boolean;avisarTotal?:boolean}) {
+function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=false,temTotal=true,compacto=false,individualInicial=false,avisarTotal=true,patrulha=false}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string;comparativoRaca?:boolean;principal?:boolean;temTotal?:boolean;compacto?:boolean;individualInicial?:boolean;avisarTotal?:boolean;patrulha?:boolean}) {
   const [chaveAtiva,setChaveAtiva] = useState<string|null>(null);
   const series = Array.from(dados.reduce((grupos,d) => {
     const key=chaveSerieHistorica(d);
@@ -1583,7 +1583,7 @@ function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=fals
       const valores=Array.from(porPeriodo.values()).sort((a,b)=>
         ordenarPeriodo(a.periodo)-ordenarPeriodo(b.periodo) || a.periodo.localeCompare(b.periodo,"pt-BR",{numeric:true}));
       const exemplo=registros[0];
-      const nome=comparativoRaca?exemplo.categoria_recorte:(compacto&&legendaGenero(exemplo)?legendaGenero(exemplo)!:([exemplo.territorio,exemplo.categoria_recorte,exemplo.serie_subrecorte,exemplo.metrica]
+      const nome=patrulha?(zonaPatrulha(exemplo)??"Total de atendimentos"):comparativoRaca?exemplo.categoria_recorte:(compacto&&legendaGenero(exemplo)?legendaGenero(exemplo)!:([exemplo.territorio,exemplo.categoria_recorte,exemplo.serie_subrecorte,exemplo.metrica]
         .map(x=>String(x??"").trim()).filter(Boolean).join(" · ") || "Total"));
       return {chave,nome,valores};
     }).filter(item=>item.valores.length>=2)
@@ -1846,6 +1846,55 @@ function ComparacaoAnual({dados,titulo,orientacao}:{dados:DadoEixo01[];titulo:st
   </div>;
 }
 
+const ZONAS_PATRULHA=["Zona Norte","Zona Oeste","Zona Sudoeste","Zona Sul"];
+function normalizarPatrulha(v:string|undefined):string{
+  return (v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");
+}
+function zonaPatrulha(d:DadoEixo01):string|undefined{
+  const campos=[d.territorio,d.categoria_recorte,d.serie_subrecorte].map(normalizarPatrulha);
+  return ZONAS_PATRULHA.find(z=>campos.includes(normalizarPatrulha(z)));
+}
+function prepararPatrulhaPorZona(dados:DadoEixo01[]){
+  // Apenas contagens de atendimentos, nunca percentuais nem taxas.
+  const validos=dados.filter(d=>!ehPercentual(d)&&!/\btaxa\b|media|razao/.test(normalizarPatrulha(d.metrica))&&
+    String(d.valor).trim()!==""&&Number.isSafeInteger(Number(d.valor))&&Number(d.valor)>=0&&!!d.periodo.trim());
+  const zonas=validos.filter(d=>!!zonaPatrulha(d));
+  const periodos=[...new Set(validos.map(d=>d.periodo.trim()))];
+  const assinatura=(d:DadoEixo01)=>JSON.stringify([d.categoria_recorte,d.serie_subrecorte,d.metrica,d.unidade_dado,d.tipo_valor,d.escala].map(v=>{
+    const n=normalizarPatrulha(v);
+    return ZONAS_PATRULHA.some(z=>normalizarPatrulha(z)===n)||/^(total(?: geral)?|geral|rio de janeiro|municipio do rio de janeiro)$/.test(n)?"":n;
+  }));
+  const assinaturas=new Set(zonas.map(assinatura));
+  const municipal=(d:DadoEixo01)=>{
+    if(zonaPatrulha(d))return false;
+    return /^(?:total(?: geral)?|geral|rio de janeiro|municipio do rio de janeiro|cidade do rio de janeiro)$/.test(normalizarPatrulha(d.territorio))||
+      (!normalizarPatrulha(d.territorio)&&[d.categoria_recorte,d.serie_subrecorte].some(v=>/^(?:total(?: geral)?|geral)$/.test(normalizarPatrulha(v))));
+  };
+  const totais:DadoEixo01[]=[];
+  const calculados:string[]=[];
+  const ausentes:string[]=[];
+  for(const p of periodos){
+    const recortes=zonas.filter(d=>d.periodo.trim()===p);
+    const publicados=validos.filter(d=>d.periodo.trim()===p&&municipal(d)&&assinaturas.has(assinatura(d)));
+    const candidatos=[...new Set(recortes.map(assinatura))];
+    // Não soma métricas diferentes ou recortes incompatíveis.
+    let base:DadoEixo01|undefined;
+    let valor:number|undefined;
+    if(publicados.length&&new Set(publicados.map(assinatura)).size===1&&new Set(publicados.map(d=>Number(d.valor))).size===1){
+      base=publicados[0];valor=Number(base.valor);
+    }else if(!publicados.length&&candidatos.length===1){
+      const porZona=ZONAS_PATRULHA.map(z=>recortes.filter(d=>zonaPatrulha(d)===z));
+      if(porZona.every(g=>g.length>0&&new Set(g.map(d=>Number(d.valor))).size===1)){
+        const soma=porZona.reduce((n,g)=>n+Number(g[0].valor),0);
+        if(Number.isSafeInteger(soma)){base=recortes[0];valor=soma;calculados.push(p);}
+      }
+    }
+    if(base&&valor!==undefined)totais.push({...base,periodo:p,territorio:"Rio de Janeiro",categoria_recorte:"Total de atendimentos",serie_subrecorte:"",valor});
+    else ausentes.push(p);
+  }
+  return {zonas,totais,calculados,ausentes};
+}
+
 function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; aba: "grafico" | "tabela"; indicadores:Indicador[] }) {
   const [escolha,setEscolha]=useState("");
   const [alvoPeriodo,setAlvoPeriodo]=useState<HTMLElement|null>(null);
@@ -1855,6 +1904,8 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   const registros=aba==="grafico"?normalizarRotulosEtarios(registrosOriginais,indicador.titulo):registrosOriginais;
   const tipo=tipoVisualizacaoDicionario(indicador.tipo_visualizacao);
   const historicoOriginal=registros.filter(d=>d.tipo_valor!=="texto" && String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)) && d.periodo.trim());
+  const patrulha=aba==="grafico"&&indicador.indicador_id==="2.5.6"?prepararPatrulhaPorZona(historicoOriginal):null;
+  const registrosPrincipal=patrulha?patrulha.zonas:registros;
   const populacaoHistorica=tipo==="linhas"?prepararLinhasPopulacao(historicoOriginal,indicador.titulo):null;
   const historico=populacaoHistorica?[...populacaoHistorica.totais,...populacaoHistorica.idades]:historicoOriginal;
   const gruposHistoricos=new Map<string,Set<string>>();
@@ -1864,7 +1915,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
     gruposHistoricos.get(chave)!.add(d.periodo.trim());
   }
   const ehMapa=["mapa","mapa_ra"].includes(tipo)||(!tipo&&possuiTerritoriosRA(registros));
-  const temHistorico=aba==="grafico" && !ehMapa && !populacaoHistorica && Array.from(gruposHistoricos.values()).some(p=>p.size>=2);
+  const temHistorico=aba==="grafico" && !ehMapa && !populacaoHistorica && (patrulha?new Set(historicoOriginal.map(d=>d.periodo.trim())).size>=2:Array.from(gruposHistoricos.values()).some(p=>p.size>=2));
   const tipoRaca=tipoComparativoRaca(indicador.titulo);
   const comparativoRaca=tipoRaca&&aba==="grafico"?prepararComparativoMulheresPorRaca(dados,historicoOriginal,indicadores,tipoRaca):null;
   const comparativoNaPrincipal=temHistorico&&["linhas","comparativo"].includes(tipo)&&comparativoRaca!==null&&comparativoRaca.principal.length>0;
@@ -1892,7 +1943,11 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
           {periodos.map(p=><option key={p} value={p}>{exibirPeriodo(p)}</option>)}
         </select>
       </div>:null,alvoPeriodo)}
-    {mostrarHistorico ? <HistoricoIndicador key="historico" dados={comparativoNaPrincipal&&comparativoRaca?comparativoRaca.historico:historico} formatar={formatarDadoIndicador} comparativoRaca={comparativoNaPrincipal} temTotal={comparativoRaca?.temTotal??true} compacto={generoNaPrincipal} individualInicial={generoNaPrincipal||(comparativoNaPrincipal&&!(comparativoRaca?.temTotal))} avisarTotal={tipoRaca!=="ocupadas"} /> : comparativoNaPrincipal&&comparativoRaca ? <HistoricoIndicador key="principal-raca" dados={comparativoRaca.principal} formatar={formatarDadoIndicador} comparativoRaca principal /> : generoNaPrincipal ? <HistoricoIndicador key="principal-genero" dados={historico} formatar={formatarDadoIndicador} compacto principal /> : comparacaoAnual&&orientacaoAnual ? <ComparacaoAnual dados={historicoOriginal} titulo={indicador.titulo} orientacao={orientacaoAnual} /> : comparacaoAnual&&["linhas","comparativo","barras_empilhadas","cards"].includes(tipo) ? <VisualizacaoEixo1 indicador={indicador} dados={registros} aba={aba} /> : comparacaoAnual&&periodos.length>1&&!["texto","tabela"].includes(tipo) ? <div className="radar-annual-panels">{[...periodos].reverse().map(p=><section key={p}><h4>{exibirPeriodo(p)}</h4><VisualizacaoEixo1 indicador={indicador} dados={registros.filter(d=>d.periodo.trim()===p)} aba={aba}/></section>)}</div> : <VisualizacaoEixo1 indicador={indicador} dados={recorte} aba={aba} />}
+    {mostrarHistorico&&patrulha ? <>
+      {patrulha.calculados.length>0&&<p className="radar-history-note">Total calculado pela soma das quatro zonas com dados publicados em {patrulha.calculados.sort((a,b)=>ordenarPeriodo(a)-ordenarPeriodo(b)).map(exibirPeriodo).join(", ")}.</p>}
+      {patrulha.ausentes.length>0&&<p className="radar-history-note">Não há total comparável para {patrulha.ausentes.map(exibirPeriodo).join(", ")}; não foram somados recortes incompletos ou divergentes.</p>}
+      <HistoricoIndicador key="patrulha-total" dados={patrulha.totais} formatar={formatarDadoIndicador} patrulha principal />
+    </> : mostrarHistorico ? <HistoricoIndicador key="historico" dados={comparativoNaPrincipal&&comparativoRaca?comparativoRaca.historico:historico} formatar={formatarDadoIndicador} comparativoRaca={comparativoNaPrincipal} temTotal={comparativoRaca?.temTotal??true} compacto={generoNaPrincipal} individualInicial={generoNaPrincipal||(comparativoNaPrincipal&&!(comparativoRaca?.temTotal))} avisarTotal={tipoRaca!=="ocupadas"} /> : comparativoNaPrincipal&&comparativoRaca ? <HistoricoIndicador key="principal-raca" dados={comparativoRaca.principal} formatar={formatarDadoIndicador} comparativoRaca principal /> : generoNaPrincipal ? <HistoricoIndicador key="principal-genero" dados={historico} formatar={formatarDadoIndicador} compacto principal /> : patrulha&&tipo==="linhas" ? <HistoricoIndicador key="patrulha-zonas" dados={patrulha.zonas} formatar={formatarDadoIndicador} patrulha principal /> : comparacaoAnual&&orientacaoAnual ? <ComparacaoAnual dados={patrulha?patrulha.zonas:historicoOriginal} titulo={indicador.titulo} orientacao={orientacaoAnual} /> : comparacaoAnual&&["linhas","comparativo","barras_empilhadas","cards"].includes(tipo) ? <VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal} aba={aba} /> : comparacaoAnual&&periodos.length>1&&!["texto","tabela"].includes(tipo) ? <div className="radar-annual-panels">{[...periodos].reverse().map(p=><section key={p}><h4>{exibirPeriodo(p)}</h4><VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal.filter(d=>d.periodo.trim()===p)} aba={aba}/></section>)}</div> : <VisualizacaoEixo1 indicador={indicador} dados={recorte} aba={aba} />}
   </>;
 }
 
