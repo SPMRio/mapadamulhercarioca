@@ -179,7 +179,11 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                   : item.x + item.w > painel.x && item.x < painel.x + painel.w &&
                     item.y + item.h > painel.y && item.y < painel.y + painel.h;
                 if (!pertence) return null;
-                const { box, text, media, svg } = item;
+                const { box, text, svg } = item;
+                const media = item.media && /^VIOLÊNCIA [123]$/.test(arte.titulo) &&
+                  /\/(?:02-21|02-22|03-30|03-43|03-11|03-45|03-46|04-109|MAEHgaO-bzI-1)\.svg$/.test(item.media.url)
+                  ? {...item.media, url: item.media.url+"?v=violencia-revisao-2"}
+                  : item.media;
                 const iconeIntegral = media ? iconesIntegrais[media.url] : undefined;
                 const filtro = `${id}-cor-${pagina}-${vista.nome}-${bloco}-${i}`;
                 return <div key={i} className={estilos.camada} style={{
