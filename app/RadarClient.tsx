@@ -1507,7 +1507,10 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
   }
   const ehMapa=["mapa","mapa_ra"].includes(tipo)||possuiTerritoriosRA(registros);
   const temHistorico=aba==="grafico" && !ehMapa && !populacaoHistorica && Array.from(gruposHistoricos.values()).some(p=>p.size>=2);
-  const mostrarHistorico=temHistorico && visao==="historico";
+  // Jornada habitual por raça/cor: a comparação histórica dos recortes é o gráfico principal.
+  const jornadaPorRaca = /^m[eé]dia\s+da\s+jornada\s+habitual\s+de\s+todos\s+os\s+trabalhos\s+entre\s+mulheres,?\s+por\s+ra[cç]a\s*\/\s*cor\b/i.test(indicador.titulo.trim());
+  const historicoNaPrincipal = temHistorico && jornadaPorRaca;
+  const mostrarHistorico=temHistorico && (historicoNaPrincipal || visao==="historico");
   const periodos=Array.from(new Set(registros.filter(d=>String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor))).map(d=>d.periodo.trim()).filter(Boolean)))
     .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
   const temporal=!possuiTerritoriosRA(registros) && !["mapa","mapa_ra"].includes(tipo) && ["linhas","comparativo"].includes(tipo);
@@ -1515,7 +1518,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba }: { indicador: Indicado
   const selecionado=(periodos.includes(escolha)||(temporal&&escolha==="__todos__"))?escolha:temporal?"__todos__":periodos[0];
   const recorte=permite && selecionado!=="__todos__" ? registros.filter(d=>d.periodo.trim()===selecionado):registros;
   return <>
-    {temHistorico && <div className="radar-period-mode" role="group" aria-label="Visualização temporal">
+    {temHistorico && !historicoNaPrincipal && <div className="radar-period-mode" role="group" aria-label="Visualização temporal">
       <button type="button" className={visao==="atual"?"active":""} aria-pressed={visao==="atual"} onClick={()=>setVisao("atual")}>Visualização principal</button>
       <button type="button" className={visao==="historico"?"active":""} aria-pressed={visao==="historico"} onClick={()=>setVisao("historico")}>Evolução histórica</button>
     </div>}
