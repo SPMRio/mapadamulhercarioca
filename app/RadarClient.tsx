@@ -864,7 +864,7 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
         const grupo=linhas.filter(d=>d.serie_subrecorte.trim()===serie);
         const territorios=new Set(grupo.map(d=>d.territorio.trim()).filter(Boolean));
         const nomeCategoria=(d:DadoEixo01)=>[
-          territorios.size>1?exibirTerritorio(d.territorio):"",
+          territorios.size>1?d.territorio.trim():"",
           d.categoria_recorte.trim()
         ].filter(Boolean).join(" · ")||"Total";
         // Faixas etárias: menor idade primeiro. Outras categorias: maior valor primeiro.
@@ -1138,7 +1138,7 @@ function GraficoHorizontalAgrupado({dados,titulo,formatar}:{dados:DadoEixo01[];t
   const variasMetricas = new Set(dados.map(d=>d.metrica)).size>1;
   for(const d of dados){
     const chave=JSON.stringify([d.categoria_recorte.trim(),d.territorio,d.periodo,d.metrica??"",d.unidade_dado??""]);
-    const nome=[d.categoria_recorte.trim(),variosTerritorios?exibirTerritorio(d.territorio):"",variosPeriodos?exibirPeriodo(d.periodo):"",variasMetricas?d.metrica:""].filter(Boolean).join(" · ");
+    const nome=[d.categoria_recorte.trim(),variosTerritorios?d.territorio.trim():"",variosPeriodos?exibirPeriodo(d.periodo):"",variasMetricas?d.metrica:""].filter(Boolean).join(" · ");
     if(!grupos.has(chave)) grupos.set(chave,{nome,dados:[]});
     grupos.get(chave)!.dados.push(d);
   }
@@ -1256,7 +1256,7 @@ function GraficoBarrasAgrupadas({ dados, titulo }: { dados: DadoEixo01[]; titulo
   for (const d of dados) {
     // Séries de uma mesma categoria podem ter períodos de referência diferentes.
     // Isso não cria uma segunda categoria; o período fica no tooltip de cada barra.
-    const rotulo = [territorios.size > 1 ? exibirTerritorio(d.territorio) : "", d.categoria_recorte].filter(Boolean).join(" · ");
+    const rotulo = [territorios.size > 1 ? d.territorio.trim() : "", d.categoria_recorte].filter(Boolean).join(" · ");
     const chave = JSON.stringify([d.territorio, d.categoria_recorte, d.metrica ?? ""]);
     if (!grupos.has(chave)) grupos.set(chave, { rotulo, valores: new Map() });
     grupos.get(chave)!.valores.set(d.serie_subrecorte.trim(), d);
@@ -1410,7 +1410,7 @@ function GraficoBarrasEmpilhadas({ dados, titulo }: { dados: DadoEixo01[]; titul
     const chave = grupo(d, d.territorio);
     const nomeSerie = serie(d);
     if (!nomesSeries.includes(nomeSerie)) nomesSeries.push(nomeSerie);
-    if (!registros.has(chave)) registros.set(chave, { nome: grupo(d, exibirTerritorio(d.territorio)), partes: new Map() });
+    if (!registros.has(chave)) registros.set(chave, { nome: grupo(d, d.territorio.trim()), partes: new Map() });
     const partes = registros.get(chave)!.partes;
     partes.set(nomeSerie, (partes.get(nomeSerie) ?? 0) + valor);
   }
@@ -1616,12 +1616,12 @@ function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=fals
       const valores=Array.from(porPeriodo.values()).sort((a,b)=>
         ordenarPeriodo(a.periodo)-ordenarPeriodo(b.periodo) || a.periodo.localeCompare(b.periodo,"pt-BR",{numeric:true}));
       const exemplo=registros[0];
-      const nome=patrulha?(zonaPatrulha(exemplo)??"Total de atendimentos"):comparativoRaca?exemplo.categoria_recorte:(compacto&&legendaGenero(exemplo)?legendaGenero(exemplo)!:([exibirTerritorio(exemplo.territorio),exemplo.categoria_recorte,exemplo.serie_subrecorte,exemplo.metrica]
+      const nome=patrulha?(zonaPatrulha(exemplo)??"Total de atendimentos"):comparativoRaca?exemplo.categoria_recorte:(compacto&&legendaGenero(exemplo)?legendaGenero(exemplo)!:([exemplo.territorio.trim(),exemplo.categoria_recorte,exemplo.serie_subrecorte,exemplo.metrica]
         .map(x=>String(x??"").trim()).filter(Boolean).join(" · ") || "Total"));
       return {chave,nome,valores};
     }).filter(item=>item.valores.length>=2)
     .sort((a,b)=>comparativoRaca?(["Mulheres","Brancas","Negras"].indexOf(a.nome)-["Mulheres","Brancas","Negras"].indexOf(b.nome)):a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
-  if(compacto){const repetidos=new Set(series.filter(a=>series.filter(b=>a.nome===b.nome).length>1).map(a=>a.nome));for(const serie of series){if(repetidos.has(serie.nome)){const d=serie.valores[0];serie.nome=[exibirTerritorio(d.territorio),d.categoria_recorte,d.serie_subrecorte,d.metrica].filter(Boolean).join(" · ")||"Total";}}}
+  if(compacto){const repetidos=new Set(series.filter(a=>series.filter(b=>a.nome===b.nome).length>1).map(a=>a.nome));for(const serie of series){if(repetidos.has(serie.nome)){const d=serie.valores[0];serie.nome=[d.territorio.trim(),d.categoria_recorte,d.serie_subrecorte,d.metrica].filter(Boolean).join(" · ")||"Total";}}}
   const escolhida=principal?undefined:chaveAtiva===null&&individualInicial?(series.find(s=>s.nome==="Mulheres")??series[0]):series.find(s=>s.chave===chaveAtiva);
   if (!series.length) return <p className="radar-history-empty">Não há dois períodos comparáveis para construir uma evolução histórica deste recorte.</p>;
   const visiveis=escolhida?[escolhida]:series;
@@ -1979,7 +1979,7 @@ function prepararComparacaoAnual(dados:DadoEixo01[]){
     const rotulos=d.id_indicador==="2.6.6"
       ? [d.territorio.trim(),d.serie_subrecorte.trim(),d.categoria_recorte.trim()]
       : [d.territorio.trim(),d.categoria_recorte.trim(),d.serie_subrecorte.trim()];
-    const nome=rotulos.filter((v,i,arr)=>!!v&&arr.indexOf(v)===i).map(v=>v===rotulos[0]?exibirTerritorio(v):v).join(" · ")||"Total";
+    const nome=rotulos.filter((v,i,arr)=>!!v&&arr.indexOf(v)===i).join(" · ")||"Total";
     if(!grupos.has(chaveGrupo))grupos.set(chaveGrupo,{nome,periodos:new Map()});
     const periodos=grupos.get(chaveGrupo)!.periodos;
     const periodo=d.periodo.trim();
@@ -2406,7 +2406,7 @@ function GraficoColunasPorIdade({dados,formatar}:{dados:DadoEixo01[];formatar:(d
   const categorias=Array.from(new Set(dados.map(d=>d.categoria_recorte))).sort(compararFaixasEtarias);
   const chaveSerie=(d:DadoEixo01)=>JSON.stringify([d.serie_subrecorte,d.territorio,d.metrica,d.unidade_dado]);
   const series=Array.from(new Set(dados.map(chaveSerie)));
-  const nomes=series.map(k=>{const d=dados.find(d=>chaveSerie(d)===k)!;return d.serie_subrecorte||exibirTerritorio(d.territorio)||"Total";});
+  const nomes=series.map(k=>{const d=dados.find(d=>chaveSerie(d)===k)!;return d.serie_subrecorte||d.territorio.trim()||"Total";});
   const cores=coresPorCategoria(nomes);
   const {piso,teto,marcas,formatar:fmt}=escalaLinhas([0,...dados.map(valorExibicao)],dados.every(ehPercentual));
   const larguraGrupo=740/Math.max(1,categorias.length);
@@ -2537,7 +2537,7 @@ function VisualizacaoEixo1({ indicador, dados, aba, mesesNoMesmoAno = false }: {
       }else grupos.set(nome, (grupos.get(nome) ?? 0) + valor);
     }
     if(conflitosTerritoriais.size)return <div className="radar-chart-empty"><p>Há valores divergentes para um mesmo território. Consulte a tabela de dados.</p></div>;
-    const fatias = Array.from(grupos, ([nome, valor]) => ({ nome: dimensao === "territorio" ? exibirTerritorio(nome) : nome, valor })).filter(f => f.valor > 0);
+    const fatias = Array.from(grupos, ([nome, valor]) => ({ nome, valor })).filter(f => f.valor > 0);
     const etarias = dimensaoEtaria(fatias.map(f=>f.nome),indicador.titulo);
     if(etarias || indicador.indicador_id==="2.1.92" || fatias.some(f=>ordemEscolaridade(f.nome,indicador.indicador_id)!==null))fatias.sort((a,b)=>compararCategoriasGrafico(a.nome,b.nome,0,0,etarias,indicador.indicador_id==="2.1.92",indicador.indicador_id));
     const total = fatias.reduce((soma, f) => soma + f.valor, 0);
@@ -2675,7 +2675,7 @@ function VisualizacaoEixo1({ indicador, dados, aba, mesesNoMesmoAno = false }: {
   const dadosPopulacao=tipo==="linhas"?prepararLinhasPopulacao(linhasOriginais,indicador.titulo):null;
   const linhas=aba==="grafico"&&dadosPopulacao?dadosPopulacao.totais:linhasOriginais;
   const periodos = Array.from(new Set(linhasOriginais.map(d => exibirPeriodo(d.periodo)))).sort((a,b) => ordenarPeriodo(a)-ordenarPeriodo(b) || a.localeCompare(b,"pt-BR",{numeric:true}));
-  const nomeSerie = (d: DadoEixo01) => d.serie_subrecorte || d.categoria_recorte || (d.territorio && periodos.length > 1 ? exibirTerritorio(d.territorio) : "") || "Total";
+  const nomeSerie = (d: DadoEixo01) => d.serie_subrecorte || d.categoria_recorte || (d.territorio && periodos.length > 1 ? d.territorio.trim() : "") || "Total";
   const seriesLinha = Array.from(new Set(linhas.map(nomeSerie))).filter(Boolean);
   ordenarLegendasDimensionais(seriesLinha,indicador.indicador_id==="2.1.92" && seriesLinha.some(nome=>ordemRacaCategoria(nome)<5),indicador.indicador_id);
   const graficoTemporal = tipo === "linhas" && new Set(linhasOriginais.map(d=>d.periodo)).size > 1;
@@ -2725,7 +2725,7 @@ function VisualizacaoEixo1({ indicador, dados, aba, mesesNoMesmoAno = false }: {
   const variasCategorias = distintos(d => d.categoria_recorte) > 1;
   const variasSeries = distintos(d => d.serie_subrecorte) > 1;
   const rotuloBarra = (d: DadoEixo01) => {
-    if (variosTerritorios) return exibirTerritorio(d.territorio) || d.categoria_recorte || d.serie_subrecorte || d.periodo;
+    if (variosTerritorios) return d.territorio.trim() || d.categoria_recorte || d.serie_subrecorte || d.periodo;
     if (variasCategorias) {
       const categoria = d.categoria_recorte || d.serie_subrecorte || d.periodo;
       // Só acrescenta Série quando houver categorias repetidas entre séries distintas.
@@ -2737,7 +2737,7 @@ function VisualizacaoEixo1({ indicador, dados, aba, mesesNoMesmoAno = false }: {
     }
     if (variasSeries) return d.serie_subrecorte || d.categoria_recorte || d.periodo;
     if (distintos(d => d.periodo) > 1) return exibirPeriodo(d.periodo);
-    return d.categoria_recorte || d.serie_subrecorte || exibirTerritorio(d.territorio) || exibirPeriodo(d.periodo);
+    return d.categoria_recorte || d.serie_subrecorte || d.territorio.trim() || exibirPeriodo(d.periodo);
   };
   // Ordena pela dimensão efetivamente exibida, e não por uma categoria fixa
   // que pode conter o sexo enquanto a faixa etária está na série.
