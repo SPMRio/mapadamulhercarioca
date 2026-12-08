@@ -3077,7 +3077,7 @@ export default function RadarClient({
                     <div className="radar-indicator-tags">
                       <span>{selecionado.tema === "Visão geral" ? "Radar de Dados" : selecionado.tema}</span>
                       {(() => {
-                        const territorios = Array.from(new Set(dadosEixo01
+                        const territorios = Array.from(new Set(dadosVisualizacao
                           .filter(d => d.id_indicador === selecionado.indicador_id)
                           .map(d => d.territorio?.trim())
                           .filter((t): t is string => Boolean(t))));
