@@ -85,6 +85,30 @@ const iconesIntegrais: Record<string, { view: string; d: string; fill: string }>
 const artePorEixo = paginas as Record<string, Pagina[]>;
 const escala = (px: number) => `calc(var(--arte-unidade) * ${px})`;
 
+// Ajustes editoriais específicos das três páginas de Violência.
+function revisarCamadaViolencia(titulo: string, i: number, camada: Camada): Camada {
+  if (titulo === "VIOLÊNCIA 1") {
+    if ([15,16,17].includes(i) && camada.media) return {...camada, media: {...camada.media, cor:"#ffffff"}};
+    if (i === 14 && camada.svg) return {...camada, svg:{...camada.svg, paths:camada.svg.paths.map(p=>({...p, fill:"#ffffff"}))}};
+  }
+  if (titulo === "VIOLÊNCIA 2") {
+    if (i === 22 && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:t.t.replace(/^local/,"Local")}))};
+    if (i === 51 && camada.text) return {...camada,x:242,y:731,w:119,h:23,text:camada.text.map(t=>({...t,t:"Fonte: Sistema de Informação de Agravos de Notificação - SINAN",a:"left",s:5.33}))};
+    if ([39,40,41,42].includes(i)) {
+      const k=.85, x=374+(camada.x-364.97)*k, y=613+(camada.y-605.78)*k;
+      const media=camada.media;
+      return {...camada,x,y,w:camada.w*k,h:camada.h*k,media:media?{...media,x:media.x*k,y:media.y*k,w:media.w*k,h:media.h*k}:undefined};
+    }
+  }
+  if (titulo === "VIOLÊNCIA 3") {
+    if ((i === 20 || i === 85) && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:t.t.replace(/^cartões da mulher/,"Cartões da mulher").replace(/^sala lilás/,"Sala lilás")}))};
+    if (i === 24) return {...camada,x:216.8,y:365,w:32,h:32,media:undefined,svg:{view:"0 0 34 34",paths:[{d:"M17 1 A16 16 0 1 1 17 33 A16 16 0 1 1 17 1 Z",fill:"#42b9eb"}]}};
+    if (i === 59) return {...camada,x:183.55,w:98.58};
+    if (i === 87 && camada.media) return {...camada,media:{...camada.media,url:"/infograficos-originais/MAEhiyxbeGs-1.svg?v=violencia-roxo"}};
+  }
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -140,9 +164,10 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 // a moldura após o conteúdo, com a mesma margem interna.
                 const molduraFinalViolencia = arte.titulo === "VIOLÊNCIA 3" &&
                   i === 84 && camada.box?.cor === "#c488f4" && camada.y === 663.3;
-                const item = molduraFinalViolencia
+                const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
+                const item = revisarCamadaViolencia(arte.titulo, i, camadaBase);
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
                 const xTexto = item.x + (item.r || alinhamento === "center" ? item.w / 2
