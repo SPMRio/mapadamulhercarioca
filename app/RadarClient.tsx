@@ -2172,12 +2172,12 @@ export default function RadarClient({
           </a>
           <h1 className="portal-title" aria-label="Mapa da Mulher Carioca">
             <span className="portal-title-fallback"><span>MAPA DA</span><span>MULHER</span><span>CARIOCA</span></span>
-            <img className="portal-title-art" src="/identidade-2026/titulo-mapa.png" alt="" width={484} height={321} onLoad={event => {event.currentTarget.dataset.ready = "true";}} />
+            <img className="portal-title-art" src="/titulo-mapa.png" alt="" width={484} height={321} onLoad={event => {event.currentTarget.dataset.ready = "true";}} />
           </h1>
           <p>Indicadores e informações sobre as mulheres da cidade do Rio de Janeiro, reunidos para compreender desigualdades e fortalecer as políticas públicas.</p>
           <a className="intro-explore portal-explore" href="#dados" aria-label="Explorar os dados">
             <span className="portal-explore-fallback">Explorar os dados <i aria-hidden="true">⌄</i></span>
-            <img className="portal-explore-art" src="/identidade-2026/explorar-dados.png" alt="" width={236} height={47} onLoad={event => {event.currentTarget.dataset.ready = "true";}} />
+            <img className="portal-explore-art" src="/explorar-dados.png" alt="" width={236} height={47} onLoad={event => {event.currentTarget.dataset.ready = "true";}} />
           </a>
         </div>
       </header>
