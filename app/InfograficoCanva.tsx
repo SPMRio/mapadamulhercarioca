@@ -115,7 +115,8 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                     {svg.paths.map((p, j) => <path key={j} d={p.d} fill={p.fill}
                       stroke={p.stroke} strokeWidth={p.weight} transform={p.transform} />)}
                   </svg>}
-                  {media && <div className={estilos.recorte}>
+                  {media && /\/01-(82|85)\.svg$/.test(media.url) && <svg viewBox="227.94 76.40 12.22 14.31" className={estilos.vetor} focusable="false"><path fill="#42b9eb" d="M 234.046875 76.457031 C 230.710938 76.457031 227.992188 79.171875 227.992188 82.511719 C 227.992188 87.027344 233.636719 90.398438 233.878906 90.539062 L 234.046875 90.640625 L 234.21875 90.539062 C 234.460938 90.398438 240.105469 87.027344 240.105469 82.511719 C 240.105469 79.171875 237.386719 76.457031 234.046875 76.457031 Z M 234.046875 84.867188 C 232.746094 84.867188 231.691406 83.8125 231.691406 82.511719 C 231.691406 81.210938 232.746094 80.15625 234.046875 80.15625 C 235.347656 80.15625 236.402344 81.210938 236.402344 82.511719 C 236.402344 83.8125 235.347656 84.867188 234.046875 84.867188 Z M 234.046875 84.867188 " /></svg>}
+                  {media && !/\/01-(82|85)\.svg$/.test(media.url) && <div className={estilos.recorte}>
                     {media.cor && <svg width="0" height="0" className={estilos.definicoes} aria-hidden="true">
                       <defs><filter id={filtro} colorInterpolationFilters="sRGB">
                         <feFlood floodColor={media.cor} />
