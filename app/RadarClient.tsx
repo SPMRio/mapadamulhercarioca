@@ -3197,7 +3197,7 @@ export default function RadarClient({
                         </div>
                       )}
                     </div>
-                    <div className="radar-indicator-footer">
+                    <div className={`radar-indicator-footer${dataExtracao ? " radar-indicator-footer-with-extraction" : ""}`}>
                       <div>
                         <strong>Fonte</strong>
                         {selecionado.link_fonte ? (
@@ -3218,7 +3218,7 @@ export default function RadarClient({
                           : "Data ainda não registrada no BigQuery"}</p>
                       </div>
                       {selecionado.observacoes && (
-                        <div><strong>Nota metodológica</strong><p>{selecionado.observacoes}</p></div>
+                        <div className="radar-indicator-footer-note"><strong>Nota metodológica</strong><p>{selecionado.observacoes}</p></div>
                       )}
                     </div>
                   </article>
