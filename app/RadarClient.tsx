@@ -531,13 +531,21 @@ function PainelCuidados({
 }
 
 // Formatação apenas visual: o valor original do período continua no BigQuery.
-function exibirPeriodo(periodo: string): string {
+function identificarTrimestre(periodo: string): { ano: number; trimestre: number } | null {
   const valor = periodo.trim();
   const anoPrimeiro = valor.match(/^((?:19|20)\d{2})-(?:T([1-4])|([1-4])T)$/i);
-  if (anoPrimeiro) return anoPrimeiro[1] + " | " + (anoPrimeiro[2] || anoPrimeiro[3]) + "º trimestre";
+  if (anoPrimeiro) return { ano: Number(anoPrimeiro[1]), trimestre: Number(anoPrimeiro[2] || anoPrimeiro[3]) };
   const triPrimeiro = valor.match(/^([1-4])T-?((?:19|20)\d{2})$/i);
-  if (triPrimeiro) return triPrimeiro[2] + " | " + triPrimeiro[1] + "º trimestre";
-  return valor;
+  if (triPrimeiro) return { ano: Number(triPrimeiro[2]), trimestre: Number(triPrimeiro[1]) };
+  const rotulo = valor.match(/^((?:19|20)\d{2})\s*\|\s*([1-4])[º°]?\s*(?:trimestre|tri\.?)$/i);
+  if (rotulo) return { ano: Number(rotulo[1]), trimestre: Number(rotulo[2]) };
+  return null;
+}
+
+function exibirPeriodo(periodo: string): string {
+  const valor = periodo.trim();
+  const tri = identificarTrimestre(valor);
+  return tri ? tri.ano + " | " + tri.trimestre + "º Tri." : valor;
 }
 
 type DadoEixo01 = {
@@ -740,12 +748,8 @@ function BarraComTooltip({
 function ordenarPeriodo(periodo: string): number {
   // A ordenação usa o valor normalizado, não o rótulo visual por extenso.
   const valor = String(periodo ?? "").trim();
-  const trimestre = valor.match(/^((?:19|20)\d{2})-(?:T([1-4])|([1-4])T)$/i);
-  if (trimestre) return Number(trimestre[1]) * 100 + Number(trimestre[2] || trimestre[3]) * 3;
-  const invertido = valor.match(/^([1-4])T-?((?:19|20)\d{2})$/i);
-  if (invertido) return Number(invertido[2]) * 100 + Number(invertido[1]) * 3;
-  const porExtenso = valor.match(/^((?:19|20)\d{2})\s*\|\s*([1-4])º?\s*trimestre$/i);
-  if (porExtenso) return Number(porExtenso[1]) * 100 + Number(porExtenso[2]) * 3;
+  const tri = identificarTrimestre(valor);
+  if (tri) return tri.ano * 100 + tri.trimestre * 3;
   const anos = [...valor.matchAll(/(?:19|20)\d{2}/g)].map(m => Number(m[0]));
   if (!anos.length) return -1;
   const ano = Math.max(...anos);
