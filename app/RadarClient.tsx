@@ -1032,6 +1032,70 @@ function GraficoHorizontalAgrupado({dados,titulo,formatar}:{dados:DadoEixo01[];t
   </div>;
 }
 
+type ItemTooltipCategoria = { serie: string; cor: string; periodo: string; valor: string };
+
+// Uma única caixa para todas as séries da categoria; não fica recortada pelo gráfico.
+function CategoriaComTooltip({rotulo,itens,children}: {rotulo:string;itens:ItemTooltipCategoria[];children:ReactNode}) {
+  const grupo = useRef<HTMLDivElement>(null);
+  const caixa = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState(false);
+  const [foco, setFoco] = useState(false);
+  const [posicao,setPosicao] = useState<{x:number;y:number}|null>(null);
+  const ativo = (hover || foco) && itens.length > 0;
+  const periodos = [...new Set(itens.map(item => item.periodo))];
+  const periodoComum = periodos.length === 1 ? periodos[0] : "";
+  useLayoutEffect(() => {
+    if (!ativo) return;
+    const localizar = () => {
+      if (!grupo.current || !caixa.current) return;
+      const area = grupo.current.getBoundingClientRect();
+      if (area.bottom < 0 || area.top > window.innerHeight || area.right < 0 || area.left > window.innerWidth) {
+        setPosicao(null); return;
+      }
+      const barras = Array.from(grupo.current.querySelectorAll(".radar-grouped-bar")).map(b => b.getBoundingClientRect());
+      const topo = barras.length ? Math.min(...barras.map(b=>b.top)) : area.top;
+      const tamanho = caixa.current.getBoundingClientRect();
+      const margem = 12;
+      const x = Math.max(margem, Math.min(area.left + area.width / 2 - tamanho.width / 2, window.innerWidth - tamanho.width - margem));
+      const acima = topo - tamanho.height - margem;
+      const y = Math.max(margem,Math.min(acima >= margem ? acima : topo + margem,window.innerHeight - tamanho.height - margem));
+      setPosicao({x,y});
+    };
+    localizar();
+    window.addEventListener("resize",localizar);
+    window.addEventListener("scroll",localizar,true);
+    return () => {
+      window.removeEventListener("resize",localizar);
+      window.removeEventListener("scroll",localizar,true);
+    };
+  },[ativo,itens.length,rotulo]);
+  const descricao = [rotulo,...itens.map(item=>`${item.serie}, ${item.periodo}: ${item.valor}`)].join("; ");
+  return <>
+    <div ref={grupo} className={`radar-grouped-category${ativo ? " is-tooltip-active" : ""}`} role="img" tabIndex={0} aria-label={descricao}
+      onMouseEnter={()=>{setPosicao(null);setHover(true);}}
+      onMouseLeave={()=>setHover(false)}
+      onFocus={()=>{if(!hover)setPosicao(null);setFoco(true);}}
+      onBlur={()=>setFoco(false)}
+      onKeyDown={event=>{if(event.key==="Escape"){setHover(false);setFoco(false);}}}>
+      {children}
+    </div>
+    {ativo && createPortal(
+      <div ref={caixa} className="radar-category-tooltip" role="tooltip" style={{left:posicao?.x??-9999,top:posicao?.y??-9999,visibility:posicao?"visible":"hidden"}}>
+        <div className="radar-category-tooltip-heading">
+          <strong>{rotulo}</strong>
+          {periodoComum && <span>{periodoComum}</span>}
+        </div>
+        <div className="radar-category-tooltip-rows">
+          {itens.map(item=><div className="radar-category-tooltip-row" key={item.serie}>
+            <i style={{backgroundColor:item.cor}} aria-hidden="true"/>
+            <span>{item.serie}{!periodoComum && item.periodo && <small>{item.periodo}</small>}</span>
+            <b>{item.valor}</b>
+          </div>)}
+        </div>
+      </div>,document.body)}
+  </>;
+}
+
 function GraficoBarrasAgrupadas({ dados, titulo }: { dados: DadoEixo01[]; titulo: string }) {
   const series = Array.from(new Set(dados.map(d => d.serie_subrecorte.trim()).filter(Boolean)))
     .sort((a, b) => {
@@ -1082,22 +1146,25 @@ function GraficoBarrasAgrupadas({ dados, titulo }: { dados: DadoEixo01[]; titulo
             <span>{formato(teto*i/4)}</span>
           </div>)}
           <div className="radar-grouped-categories">
-            {linhas.map((grupo,i) => <div className="radar-grouped-category" key={i}>
-              <div className="radar-grouped-bars">
-                {series.map((serie,j) => {
-                  const dado = grupo.valores.get(serie);
-                  if (!dado) return <div key={serie} className="radar-grouped-bar-slot"/>;
-                  const n = Math.max(0, valor(dado));
-                  return <div className="radar-grouped-bar-slot" key={serie}>
-                    <BarraComTooltip className="radar-grouped-bar"
-                      style={{height:`${n/teto*100}%`,backgroundColor:cor(serie,j)}}
-                      cor={cor(serie,j)} serie={serie} categoria={`${grupo.rotulo} · ${exibirPeriodo(dado.periodo)}`} valor={formato(n)}
-                      ariaLabel={`${grupo.rotulo}, ${serie}, ${exibirPeriodo(dado.periodo)}: ${formato(n)}`} />
-                  </div>;
-                })}
-              </div>
-              <span className="radar-grouped-label" title={grupo.rotulo}>{grupo.rotulo}</span>
-            </div>)}
+            {linhas.map((grupo,i) => {
+              const itens = series.flatMap((serie,j) => {
+                const dado = grupo.valores.get(serie);
+                return dado ? [{serie, cor:cor(serie,j), periodo:exibirPeriodo(dado.periodo), valor:formato(Math.max(0,valor(dado)))}] : [];
+              });
+              return <CategoriaComTooltip key={i} rotulo={grupo.rotulo} itens={itens}>
+                <div className="radar-grouped-bars" aria-hidden="true">
+                  {series.map((serie,j) => {
+                    const dado = grupo.valores.get(serie);
+                    if (!dado) return <div key={serie} className="radar-grouped-bar-slot"/>;
+                    const n = Math.max(0, valor(dado));
+                    return <div className="radar-grouped-bar-slot" key={serie}>
+                      <div className="radar-grouped-bar" style={{height:`${n/teto*100}%`,backgroundColor:cor(serie,j)}} />
+                    </div>;
+                  })}
+                </div>
+                <span className="radar-grouped-label">{grupo.rotulo}</span>
+              </CategoriaComTooltip>;
+            })}
           </div>
         </div>
       </div>
