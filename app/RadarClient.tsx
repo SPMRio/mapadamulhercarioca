@@ -496,7 +496,7 @@ function PainelCuidados({
                       <tr key={`${item.indicador_id}-${item.periodo}-${item.linha}-${item.coluna}-${index}`}>
                         <td>{item.linha}</td>
                         <td>{item.coluna}</td>
-                        <td>{formatarValor(item)}</td>
+                        <td>{item.tipo_valor==="texto"?(item.texto||"—"):String(item.valor??"").trim()!==""&&Number.isFinite(Number(item.valor))?formatarValor(item):(item.texto||"—")}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -604,7 +604,7 @@ function GraficoRendimento({ dados, aba }: { dados: DadoEixo01[]; aba: "grafico"
   const publicados = dados.filter(d => d.id_indicador === "1.2.1" &&
     String(d.publicar).trim().toUpperCase() === "SIM" &&
     Boolean(genero(d)) &&
-    Number.isFinite(Number(d.valor)));
+    numeroCelulaTabela(d));
   const [tooltip, setTooltip] = useState<null | { serie: string; periodo: string; valor: number; cor: string; left: number; top: number }>(null);
   if (!publicados.length) return (
     <div className="radar-chart-empty" role="status">
@@ -1674,6 +1674,24 @@ function valorCelulaTabela(d:DadoEixo01,formatar:(d:DadoEixo01)=>string,usarCate
   if(texto)return texto;
   return usarCategoria&&(!d.tipo_valor?.trim()||d.tipo_valor.trim().toLowerCase()==="texto")?d.categoria_recorte.trim():"";
 }
+// Exibição de registros sem inventar coordenadas quando não há uma matriz válida.
+function TabelaRegistros({dados,formatar}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string}){
+  const colunas:{nome:string;obter:(d:DadoEixo01)=>string}[]=[
+    {nome:"Período",obter:d=>d.periodo?exibirPeriodo(d.periodo):""},
+    {nome:"Território",obter:d=>d.territorio??""},
+    {nome:"Categoria",obter:d=>d.categoria_recorte??""},
+    {nome:"Série",obter:d=>d.serie_subrecorte??""},
+    {nome:"Métrica",obter:d=>d.metrica??""}
+  ];
+  const visiveis=colunas.filter(c=>dados.some(d=>c.obter(d).trim()!==""));
+  const ordenados=[...dados].sort((a,b)=>ordenarPeriodo(b.periodo)-ordenarPeriodo(a.periodo)||a.categoria_recorte.localeCompare(b.categoria_recorte,"pt-BR",{numeric:true}));
+  if(!ordenados.length)return <div className="radar-chart-empty"><p>Dados ainda não disponíveis.</p></div>;
+  return <div className="radar-data-table-wrap radar-table-standalone">
+    <table><thead><tr>{visiveis.map(c=><th scope="col" key={c.nome}>{c.nome}</th>)}<th scope="col">Valor</th></tr></thead>
+      <tbody>{ordenados.map((d,i)=><tr key={i}>{visiveis.map(c=><td key={c.nome}>{c.obter(d)||"—"}</td>)}<td>{valorCelulaTabela(d,formatar,false)||"—"}</td></tr>)}</tbody>
+    </table>
+  </div>;
+}
 function montarTabelaIndicador(dados:DadoEixo01[],formatar:(d:DadoEixo01)=>string){
   const validos=dados.filter(d=>Number.isSafeInteger(d.linha_tabela)&&Number(d.linha_tabela)>0&&Number.isSafeInteger(d.coluna_tabela)&&Number(d.coluna_tabela)>0);
   const colunas=new Map<number,string>();
@@ -1727,8 +1745,10 @@ function TabelaIndicador({ dados, formatar }: { dados: DadoEixo01[]; formatar: (
   const [ordem, setOrdem] = useState<{ coluna: number; sentido: number } | null>(null);
   const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const modelo=montarTabelaIndicador(dados,formatar);
-  if(!modelo.validos)return <div className="radar-chart-empty"><p>Tabela ainda não disponível. É necessário informar linha_tabela e coluna_tabela.</p></div>;
-  if(modelo.conflito)return <div className="radar-chart-empty"><p>Os dados da tabela precisam de revisão: coordenadas ausentes, duplicadas ou cabeçalhos inconsistentes.</p></div>;
+  if(!modelo.validos||modelo.conflito)return <div>
+    <p className="radar-data-notice">{!modelo.validos?"A disposição matricial não foi informada (linha_tabela e coluna_tabela).":"A disposição matricial contém coordenadas ausentes, duplicadas ou cabeçalhos inconsistentes."} Os registros publicados são apresentados abaixo sem reorganização das células.</p>
+    <TabelaRegistros dados={dados} formatar={formatar}/>
+  </div>;
   const cabecalhos=modelo.cabecalhos;
   const filtradas=modelo.linhas.filter(r=>normalizar(r.valores.join(" ")).includes(normalizar(busca)));
   if(ordem)filtradas.sort((a,b)=>{
@@ -2081,7 +2101,7 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
     gruposHistoricos.get(chave)!.add(d.periodo.trim());
   }
   const ehMapa=["mapa","mapa_ra"].includes(tipo)||(!tipo&&possuiTerritoriosRA(registros));
-  const temHistorico=aba==="grafico" && !ehMapa && !populacaoHistorica && (patrulha?new Set(historicoOriginal.map(d=>d.periodo.trim())).size>=2:Array.from(gruposHistoricos.values()).some(p=>p.size>=2));
+  const temHistorico=aba==="grafico" && tipo!=="tabela" && !ehMapa && !populacaoHistorica && (patrulha?new Set(historicoOriginal.map(d=>d.periodo.trim())).size>=2:Array.from(gruposHistoricos.values()).some(p=>p.size>=2));
   const tipoRaca=tipoComparativoRaca(indicador.titulo);
   const apenasRecortesRaciais=indicador.indicador_id==="8.3.2";
   const comparativoRaca=tipoRaca&&aba==="grafico"?prepararComparativoMulheresPorRaca(dados,historicoOriginal,indicadores,tipoRaca):null;
@@ -2382,7 +2402,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   if (aba==="grafico" && (["mapa","mapa_ra"].includes(tipo) || (!tipo && possuiTerritoriosRA(validos)))) return <MapasRegioesAdministrativas dados={validos} formatar={fmt} />;
   if (tipo === "tabela") return <TabelaIndicador dados={registros} formatar={fmt} />;
   if(ehCard(tipo)&&aba==="grafico")return <CardsIndicador indicador={indicador} dados={registros} tipo={tipo}/>;
-  if (!validos.length) return <div className="radar-chart-empty"><p>Dados ainda não disponíveis.</p></div>;
+  if (!validos.length) return aba==="tabela"?<TabelaRegistros dados={registros} formatar={fmt}/>:<div className="radar-chart-empty"><p>Dados ainda não disponíveis.</p></div>;
   // Pizza genérica: usa categorias reais, independentemente de sexo.
   // Nunca acrescenta linhas de total como uma fatia adicional.
   if (tipo === "pizza" && aba === "grafico") {
@@ -2569,10 +2589,6 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
   const comparacao = tipo === "linhas" && graficoTemporal
     ? comparacaoCompleta
     : registrosMaisRecentes(comparacaoCompleta);
-  // A aba Tabela preserva todos os períodos e dados históricos, sem o recorte do gráfico.
-  const registrosTabela = [...registros].sort((a,b) =>
-    ordenarPeriodo(b.periodo) - ordenarPeriodo(a.periodo) ||
-    a.categoria_recorte.localeCompare(b.categoria_recorte,"pt-BR",{numeric:true}));
   // Ativa agrupamento apenas quando existem diferentes categorias e séries
   // repetidas nas mesmas categorias. Gráficos por UF sem essa estrutura ficam iguais.
   const agrupadas = tipo === "barras" && !metricasComparacao &&
@@ -2743,35 +2759,7 @@ function VisualizacaoEixo1({ indicador, dados, aba }: { indicador: Indicador & {
             </div>
           </div>
         )}</>}
-      {aba === "tabela" && (() => {
-        // Esconde apenas as colunas inteiramente vazias no indicador selecionado.
-        // Os dados continuam intactos no BigQuery e nas demais visualizações.
-        const mostrarPeriodo = registrosTabela.some(d => Boolean(d.periodo?.trim()));
-        const mostrarTerritorio = registrosTabela.some(d => Boolean(d.territorio?.trim()));
-        const mostrarCategoria = registrosTabela.some(d => Boolean(d.categoria_recorte?.trim()));
-        const mostrarSerie = registrosTabela.some(d => Boolean(d.serie_subrecorte?.trim()));
-        const mostrarMetrica = registrosTabela.some(d => Boolean(d.metrica?.trim()));
-        return <div className="radar-data-table-wrap radar-table-standalone">
-          <table>
-            <thead><tr>
-              {mostrarPeriodo && <th>Período</th>}
-              {mostrarTerritorio && <th>Território</th>}
-              {mostrarCategoria && <th>Categoria</th>}
-              {mostrarSerie && <th>Série</th>}
-              {mostrarMetrica && <th>Métrica</th>}
-              <th>Valor</th>
-            </tr></thead>
-            <tbody>{registrosTabela.map((d,i) => <tr key={i}>
-              {mostrarPeriodo && <td>{exibirPeriodo(d.periodo)}</td>}
-              {mostrarTerritorio && <td>{d.territorio}</td>}
-              {mostrarCategoria && <td>{d.categoria_recorte}</td>}
-              {mostrarSerie && <td>{d.serie_subrecorte}</td>}
-              {mostrarMetrica && <td>{d.metrica}</td>}
-              <td>{valorCelulaTabela(d,fmt,false)||"—"}</td>
-            </tr>)}</tbody>
-          </table>
-        </div>;
-      })()}
+      {aba === "tabela" && <TabelaRegistros dados={registros} formatar={fmt}/>}
       {avisos.length > 0 && <p className="radar-data-notice">Alguns registros ainda exigem conferência de fonte, escala ou total. Consulte a documentação antes de utilizar esses dados como definitivos.</p>}
     </div>
   );
