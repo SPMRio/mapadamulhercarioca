@@ -1521,6 +1521,40 @@ function legendaGenero(d:DadoEixo01):string|null{
   if(partes.some(v=>/^(homens?|masculino|sexo masculino)$/.test(v)))return "Homens";
   return null;
 }
+
+function FaixaTooltipHistorico({periodo,x,esquerda,direita,topo,itens}:{periodo:string;x:number;esquerda:number;direita:number;topo:number;itens:ItemTooltipCategoria[]}){
+  const alvo=useRef<SVGGElement>(null);
+  const caixa=useRef<HTMLDivElement>(null);
+  const [hover,setHover]=useState(false);
+  const [foco,setFoco]=useState(false);
+  const [pos,setPos]=useState<{x:number;y:number}|null>(null);
+  const ativo=(hover||foco)&&itens.length>0;
+  useLayoutEffect(()=>{
+    if(!ativo)return;
+    const localizar=()=>{
+      const anchor=alvo.current?.querySelector(".radar-history-anchor");
+      if(!anchor||!caixa.current)return;
+      const a=anchor.getBoundingClientRect(),b=caixa.current.getBoundingClientRect(),m=12;
+      if(a.bottom<0||a.top>window.innerHeight||a.right<0||a.left>window.innerWidth){setPos(null);return;}
+      setPos({x:Math.max(m,Math.min(a.left-b.width/2,window.innerWidth-b.width-m)),y:Math.max(m,Math.min(a.top-b.height-m>=m?a.top-b.height-m:a.top+m,window.innerHeight-b.height-m))});
+    };
+    localizar();window.addEventListener("resize",localizar);window.addEventListener("scroll",localizar,true);
+    return()=>{window.removeEventListener("resize",localizar);window.removeEventListener("scroll",localizar,true);};
+  },[ativo,periodo,itens.length,topo]);
+  return <>
+    <g ref={alvo} tabIndex={itens.length?0:undefined} role="img" aria-label={[periodo,...itens.map(i=>i.serie+": "+i.valor)].join("; ")}
+      onPointerEnter={()=>{setPos(null);setHover(true);}} onPointerLeave={()=>setHover(false)} onFocus={()=>{if(!hover)setPos(null);setFoco(true);}} onBlur={()=>setFoco(false)}
+      onClick={()=>setHover(true)} onKeyDown={e=>{if(e.key==="Escape"){setHover(false);setFoco(false);}}} style={{cursor:"crosshair"}}>
+      {ativo&&<line x1={x} x2={x} y1="50" y2="272" stroke="#b7a1cf" strokeWidth="1" strokeDasharray="4 4" pointerEvents="none"/>}
+      <rect x={esquerda} y="48" width={Math.max(1,direita-esquerda)} height="258" fill="transparent" pointerEvents="all"/>
+      <rect className="radar-history-anchor" x={x} y={topo} width="1" height="1" fill="transparent" pointerEvents="none"/>
+    </g>
+    {ativo&&createPortal(<div ref={caixa} className="radar-category-tooltip" role="tooltip" style={{left:pos?.x??-9999,top:pos?.y??-9999,visibility:pos?"visible":"hidden"}}>
+      <div className="radar-category-tooltip-heading"><strong>{exibirPeriodo(periodo)}</strong></div>
+      <div className="radar-category-tooltip-rows">{itens.map((item,i)=><div className="radar-category-tooltip-row" key={i}><i style={{backgroundColor:item.cor}} aria-hidden="true"/><span>{item.serie}</span><b>{item.valor}</b></div>)}</div>
+    </div>,document.body)}
+  </>;
+}
 function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=false,temTotal=true,compacto=false,individualInicial=false,avisarTotal=true}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string;comparativoRaca?:boolean;principal?:boolean;temTotal?:boolean;compacto?:boolean;individualInicial?:boolean;avisarTotal?:boolean}) {
   const [chaveAtiva,setChaveAtiva] = useState<string|null>(null);
   const series = Array.from(dados.reduce((grupos,d) => {
@@ -1582,7 +1616,7 @@ function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=fals
         <div className="radar-view-legend" style={{display:"flex",flexWrap:"wrap",gap:12}}>
           {grupo.map(s=>principal?<span key={s.chave} className="radar-grouped-legend"><i aria-hidden="true" style={{background:cor(s.chave)}}/>{s.nome}</span>:<button type="button" key={s.chave} onClick={()=>setChaveAtiva(escolhida?"":s.chave)} style={{display:"inline-flex",alignItems:"center",gap:6,border:0,background:"transparent",color:"inherit",cursor:"pointer",font:"inherit"}} title={escolhida?"Mostrar todos os recortes":"Ver recorte individual"}><i aria-hidden="true" style={{width:10,height:10,borderRadius:"50%",background:cor(s.chave)}}/>{s.nome}</button>)}
         </div>
-        <svg viewBox="0 0 900 335" role="img" aria-label={escolhida?"Evolução histórica: "+escolhida.nome:"Evolução histórica dos recortes"} preserveAspectRatio="xMidYMid meet">
+        <svg viewBox="0 0 900 335" role="group" aria-label={escolhida?"Evolução histórica: "+escolhida.nome:"Evolução histórica dos recortes"} preserveAspectRatio="xMidYMid meet">
           {marcas.map((v,i)=><g key={i}><line x1="78" x2="826" y1={y(v)} y2={y(v)} stroke="#e8dfee" strokeWidth="1.5"/><text x="68" y={y(v)+4} textAnchor="end" fontSize="12" fill="#52627b">{numeroEixo(v)}</text></g>)}
           {periodos.map((p,i)=>(i%intervalo===0||i===periodos.length-1)&&<text key={p} x={x(i)} y="307" textAnchor="middle" fontSize="12" fill="#293b60">{exibirPeriodo(p)}</text>)}
           {grupo.map(s=>{
@@ -1592,8 +1626,17 @@ function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=fals
             if(atual.length)trechos.push(atual);
             return <g key={s.chave}>
               {trechos.filter(t=>t.length>1).map((t,i)=><polyline key={i} points={t.join(" ")} fill="none" stroke={cor(s.chave)} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}
-              {s.valores.map(d=><circle key={d.periodo} cx={x(periodos.indexOf(d.periodo.trim()))} cy={y(valorExibicao(d))} r="5" fill={cor(s.chave)} stroke="#fff" strokeWidth="1.5" tabIndex={0} aria-label={s.nome+", "+exibirPeriodo(d.periodo)+": "+formatar(d)}><title>{s.nome+" · "+exibirPeriodo(d.periodo)+": "+formatar(d)}</title></circle>)}
+              {s.valores.map(d=><circle key={d.periodo} cx={x(periodos.indexOf(d.periodo.trim()))} cy={y(valorExibicao(d))} r="5" fill={cor(s.chave)} stroke="#fff" strokeWidth="1.5" aria-hidden="true"/>)}
             </g>;
+          })}
+          {periodos.map((p,i)=>{
+            const itens=grupo.flatMap(serie=>{
+              const d=serie.valores.find(d=>d.periodo.trim()===p);
+              return d?[{serie:serie.nome,cor:cor(serie.chave),periodo:exibirPeriodo(p),valor:formatar(d),y:y(valorExibicao(d))}]:[];
+            });
+            const esquerda=i===0?65:(x(i-1)+x(i))/2;
+            const direita=i===periodos.length-1?839:(x(i)+x(i+1))/2;
+            return <FaixaTooltipHistorico key={p} periodo={p} x={x(i)} esquerda={esquerda} direita={direita} topo={Math.min(272,...itens.map(item=>item.y))} itens={itens}/>;
           })}
         </svg>
       </div>;
