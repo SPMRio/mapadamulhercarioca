@@ -36,6 +36,8 @@ footer{background:var(--navy);color:#fff;padding:36px 6vw;display:grid;grid-temp
 .radar-chart-message strong{display:block;font-size:13px;color:#264567}
 .radar-chart-message p{font-size:11px;line-height:1.55;color:#667b8e;margin:8px 0 0}
 .radar-indicator-footer{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+.radar-indicator-footer-with-extraction{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}
+.radar-indicator-footer-note{grid-column:1/-1}
 .radar-indicator-footer strong{font-size:10px;text-transform:uppercase;letter-spacing:.08em}
 .radar-indicator-footer p{font-size:11px;line-height:1.5;color:#4c6276;margin:6px 0}
 .radar-indicator-footer a{color:#6631a0;font-size:11px;text-decoration:underline}
