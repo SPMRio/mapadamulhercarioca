@@ -1741,7 +1741,6 @@ function montarTabelaIndicador(dados:DadoEixo01[],formatar:(d:DadoEixo01)=>strin
 // As visualizações são geradas pelos registros da tabela de dados do eixo, não por constantes no front-end.
 function TabelaIndicador({ dados, formatar }: { dados: DadoEixo01[]; formatar: (d: DadoEixo01) => string }) {
   const [busca, setBusca] = useState("");
-  const [pagina, setPagina] = useState(0);
   const [ordem, setOrdem] = useState<{ coluna: number; sentido: number } | null>(null);
   const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const modelo=montarTabelaIndicador(dados,formatar);
@@ -1756,8 +1755,6 @@ function TabelaIndicador({ dados, formatar }: { dados: DadoEixo01[]; formatar: (
     return ordem.sentido*(x!==null&&y!==null?x-y:a.valores[ordem.coluna].localeCompare(b.valores[ordem.coluna],"pt-BR",{numeric:true}));
   });
   const linhas=filtradas.map(r=>r.valores);
-  const limite = 10;
-  const atual = Math.min(pagina, Math.max(0, Math.ceil(linhas.length/limite)-1));
   function baixar() {
     const csv = [cabecalhos,...linhas].map(r => r.map(v => '"' + (/^[=+@\-\t\r]/.test(v) ? "'" + v : v).replace(/"/g,'""') + '"').join(";")).join("\r\n");
     const url = URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
@@ -1765,18 +1762,16 @@ function TabelaIndicador({ dados, formatar }: { dados: DadoEixo01[]; formatar: (
   }
   return <div style={{width:"100%",minWidth:0}}>
     <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center",marginBottom:12}}>
-      <input aria-label="Pesquisar na tabela" placeholder="Pesquisar na tabela" value={busca} onChange={e=>{setBusca(e.target.value);setPagina(0);}} style={{flex:1,minWidth:160,padding:10,border:"1px solid #d5cce0",borderRadius:8}} />
+      <input aria-label="Pesquisar na tabela" placeholder="Pesquisar na tabela" value={busca} onChange={e=>setBusca(e.target.value)} style={{flex:1,minWidth:160,padding:10,border:"1px solid #d5cce0",borderRadius:8}} />
       <button type="button" onClick={baixar}>Baixar CSV</button>
     </div>
     <div className="radar-data-table-wrap radar-table-standalone" style={{overflowX:"auto",maxWidth:"100%"}}>
-      <table><thead><tr>{cabecalhos.map((c,i)=><th key={i} aria-sort={ordem?.coluna===i?(ordem.sentido===1?"ascending":"descending"):"none"}><button type="button" onClick={()=>{setOrdem(o=>({coluna:i,sentido:o?.coluna===i?-o.sentido:1}));setPagina(0);}} style={{background:"none",border:0,color:"inherit",font:"inherit",cursor:"pointer",textAlign:"left"}}>{c} {ordem?.coluna===i?(ordem.sentido===1?"↑":"↓"):"↕"}</button></th>)}</tr></thead>
-      <tbody>{linhas.slice(atual*limite,(atual+1)*limite).map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j} style={{whiteSpace:"normal"}}>{v || "—"}</td>)}</tr>)}</tbody></table>
+      <table><thead><tr>{cabecalhos.map((c,i)=><th key={i} aria-sort={ordem?.coluna===i?(ordem.sentido===1?"ascending":"descending"):"none"}><button type="button" onClick={()=>{setOrdem(o=>({coluna:i,sentido:o?.coluna===i?-o.sentido:1}));}} style={{background:"none",border:0,color:"inherit",font:"inherit",cursor:"pointer",textAlign:"left"}}>{c} {ordem?.coluna===i?(ordem.sentido===1?"↑":"↓"):"↕"}</button></th>)}</tr></thead>
+      <tbody>{linhas.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j} style={{whiteSpace:"normal"}}>{v || "—"}</td>)}</tr>)}</tbody></table>
     </div>
     {!linhas.length && <p>Nenhum registro encontrado.</p>}
     <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center",justifyContent:"flex-end",marginTop:12}}>
-      <span>{linhas.length ? atual*limite+1 : 0}–{Math.min((atual+1)*limite,linhas.length)} de {linhas.length} registros</span>
-      <button type="button" disabled={atual===0} onClick={()=>setPagina(atual-1)}>Anterior</button>
-      <button type="button" disabled={(atual+1)*limite>=linhas.length} onClick={()=>setPagina(atual+1)}>Próxima</button>
+      <span role="status">{linhas.length === modelo.linhas.length ? `${linhas.length} ${linhas.length===1?"registro":"registros"}` : `${linhas.length} de ${modelo.linhas.length} registros`}</span>
     </div>
   </div>;
 }
