@@ -82,6 +82,17 @@ type Indicador = {
   observacoes: string;
 };
 
+const tagsFormatacao = /(<\/?(?:strong|b|em|i|u|s|del|mark|small|sub|sup)\s*>|<br\s*\/?>)/gi;
+
+function TextoFormatado({ texto }: { texto?: string }) {
+  // Apenas tags sem atributos da lista acima entram no HTML. O restante vira texto.
+  const html = (texto ?? "").split(tagsFormatacao).map((parte, indice) =>
+    indice % 2 === 1 ? parte : parte.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
+  ).join("");
+
+  return <span dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
 function formatarDataExtracao(valor?: string): string {
   const texto = valor?.trim() ?? "";
   const iso = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(texto);
@@ -522,7 +533,7 @@ function PainelCuidados({
 
             <div className="indicator-source">
               <p>
-                <b>Fonte:</b> {indicador.fonte || linhas[0]?.fonte}
+                <b>Fonte:</b> <TextoFormatado texto={indicador.fonte || linhas[0]?.fonte} />
                 {(indicador.link_fonte || linhas[0]?.link_fonte) && (
                   <>
                     {" "}
@@ -537,7 +548,7 @@ function PainelCuidados({
                 )}
               </p>
               {(indicador.observacoes || linhas[0]?.observacoes) && (
-                <p><b>Nota:</b> {indicador.observacoes || linhas[0]?.observacoes}</p>
+                <p><b>Nota:</b> <TextoFormatado texto={indicador.observacoes || linhas[0]?.observacoes} /></p>
               )}
             </div>
           </div>
@@ -1937,7 +1948,7 @@ function CardsIndicador({indicador,dados,tipo}:{indicador:Indicador;dados:DadoEi
     return separarCardsTextuais(texto,indicador.indicador_id).map(parte=>({...parte,titulo:parte.titulo||d.categoria_recorte||d.serie_subrecorte||"",periodo:d.periodo,territorio:d.territorio}));
   });
   if(!baianas&&!narrativas.length&&!numeros.length)return <div className="radar-chart-empty"><p>Conteúdo ainda não disponível para este indicador.</p></div>;
-  const paragrafos=(t:string)=>t.trim().split(/\r?\n\s*\r?\n/).filter(p=>p.trim()).map((p,i)=><p key={i}>{p.trim()}</p>);
+  const paragrafos=(t:string)=>t.trim().split(/\r?\n\s*\r?\n/).filter(p=>p.trim()).map((p,i)=><p key={i}><TextoFormatado texto={p.trim()} /></p>);
   return <div className="radar-editorial-content">
     {narrativas.length>0&&<div className={"radar-editorial-grid"+(narrativas.length===1?" is-single":"")}>
       {narrativas.map((n,i)=><article className="radar-editorial-card" key={i}>
@@ -2937,7 +2948,7 @@ export default function RadarClient({
     return indicadores.filter(item => {
       const eixo = String(item.tema ?? "");
       if (eixoCatalogo !== "todos" && normalizar(eixo) !== normalizar(eixoCatalogo)) return false;
-      return !busca || normalizar([tituloPublico(item.titulo), item.indicador_id, eixo, item.descricao ?? ""].join(" ")).includes(busca);
+      return !busca || normalizar([tituloPublico(item.titulo), item.indicador_id, eixo, (item.descricao ?? "").replace(tagsFormatacao, "")].join(" ")).includes(busca);
     }).sort((a, b) => {
       const porCodigo = a.indicador_id.localeCompare(b.indicador_id, "pt-BR", {numeric:true});
       return porCodigo || tituloPublico(a.titulo).localeCompare(tituloPublico(b.titulo),"pt-BR");
@@ -3158,7 +3169,7 @@ export default function RadarClient({
                     <div className="panel-head">
                       <div>
                         <h3>{tituloPublico(selecionado.titulo)}</h3>
-                        {selecionado.descricao?.trim() && <p className="radar-indicator-description">{selecionado.descricao}</p>}
+                        {selecionado.descricao?.trim() && <p className="radar-indicator-description"><TextoFormatado texto={selecionado.descricao} /></p>}
                       </div>
                     </div>
                     <div className="radar-indicator-tags">
@@ -3202,10 +3213,10 @@ export default function RadarClient({
                         <strong>Fonte</strong>
                         {selecionado.link_fonte ? (
                           <p><a href={selecionado.link_fonte} target="_blank" rel="noopener noreferrer" className="radar-source-direct">
-                            {selecionado.fonte?.trim() || "Abrir fonte original"} ↗
+                            <TextoFormatado texto={selecionado.fonte?.trim() || "Abrir fonte original"} /> ↗
                           </a></p>
                         ) : (
-                          <p>{selecionado.fonte?.trim() || "Fonte não cadastrada"}</p>
+                          <p><TextoFormatado texto={selecionado.fonte?.trim() || "Fonte não cadastrada"} /></p>
                         )}
                       </div>
                       {dataExtracao && (
@@ -3218,7 +3229,7 @@ export default function RadarClient({
                           : "Data ainda não registrada no BigQuery"}</p>
                       </div>
                       {selecionado.observacoes && (
-                        <div className="radar-indicator-footer-note"><strong>Nota metodológica</strong><p>{selecionado.observacoes}</p></div>
+                        <div className="radar-indicator-footer-note"><strong>Nota metodológica</strong><p><TextoFormatado texto={selecionado.observacoes} /></p></div>
                       )}
                     </div>
                   </article>
