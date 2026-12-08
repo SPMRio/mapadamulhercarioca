@@ -548,7 +548,7 @@ strong,b{font-weight:500}
 /* Identidade visual 2026 — somente a moldura do portal.
    Não modificar componentes ou regras internas dos infográficos e gráficos. */
 .portal-hero.intro{display:flex;align-items:center;min-height:clamp(480px,50vw,683px);padding:clamp(32px,5vw,70px) 6.5vw;background:#6d2dad;color:#fff;isolation:isolate}
-.portal-hero.intro::before{background-image:url("/identidade-2026/arte-cabecalho.png"),linear-gradient(90deg,rgba(109,45,173,.97),rgba(109,45,173,.75)),url("/hero-mulheres.webp");background-size:cover;background-position:center}
+.portal-hero.intro::before{background-image:url("/arte-cabecalho.png"),linear-gradient(90deg,rgba(109,45,173,.97),rgba(109,45,173,.75)),url("/hero-mulheres.webp");background-size:cover;background-position:center}
 .portal-hero.intro::after{display:none}
 .portal-hero .intro-content{width:min(100%,680px);max-width:680px;display:flex;flex-direction:column;align-items:flex-start}
 .portal-brand{display:inline-flex;align-items:center;margin:0 0 16px}
