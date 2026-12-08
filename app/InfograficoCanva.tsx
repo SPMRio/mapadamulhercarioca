@@ -250,6 +250,21 @@ function revisarCamadaCuidados(titulo: string, i: number, camada: Camada): Camad
   return camada;
 }
 
+// Corrige apenas o quadro prisional e o medidor escolar de Segurança pública.
+function revisarCamadaSeguranca(titulo: string, i: number, camada: Camada): Camada {
+  if (titulo !== "SEGURANÇA PÚBLICA" || !camada.media) return camada;
+  if (i === 67 && camada.media.url.endsWith("/14-67.svg"))
+    return {...camada,media:{...camada.media,url:camada.media.url+"?v=arco-integral-1"}};
+  const feminina = [1,2,8,9].includes(i);
+  const masculina = [5,6,10,11].includes(i);
+  if ((feminina || masculina) && camada.media.url.endsWith("/MAG9wzuGppA-1.svg")) {
+    // No arquivo original, o homem está à esquerda e a mulher à direita.
+    // Desativa o espelhamento que invertia a seleção de cada silhueta.
+    return {...camada,media:{...camada.media,fx:false,x:feminina?camada.w-camada.media.w:0,cor:feminina?"#c488f4":"#42b9eb"}};
+  }
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -308,7 +323,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaCuidados(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase));
+                const item = revisarCamadaCuidados(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase)));
                 if (!item) return null;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
