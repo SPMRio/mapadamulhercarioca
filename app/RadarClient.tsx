@@ -824,7 +824,7 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
         // Para preservar a comparação, usa o mesmo critério nos dois painéis.
         const idadeInicial=inicioFaixaEtaria;
         const todasCategorias=Array.from(new Set(linhas.map(d=>d.categoria_recorte.trim()).filter(Boolean)));
-        const saoFaixasEtarias=todasCategorias.length>0 && todasCategorias.every(c=>idadeInicial(c)!==null);
+        const saoFaixasEtarias=todasCategorias.some(c=>idadeInicial(c)!==null) && todasCategorias.every(c=>idadeInicial(c)!==null || categoriaSemIdade(c));
         const maiorPorCategoria=new Map<string,number>();
         for(const d of linhas){
           const categoria=d.categoria_recorte.trim();
@@ -837,8 +837,8 @@ function GraficoComparativo({ dados, titulo }: { dados: DadoEixo01[]; titulo: st
             const chaveA=dadoA?.categoria_recorte.trim()??a;
             const chaveB=dadoB?.categoria_recorte.trim()??b;
             if(saoFaixasEtarias){
-              const diferenca=(idadeInicial(chaveA)??Infinity)-(idadeInicial(chaveB)??Infinity);
-              if(diferenca!==0)return diferenca;
+              const idadeA=idadeInicial(chaveA)??Infinity, idadeB=idadeInicial(chaveB)??Infinity;
+              if(idadeA!==idadeB)return idadeA-idadeB;
             }else{
               const diferenca=(maiorPorCategoria.get(chaveB)??0)-(maiorPorCategoria.get(chaveA)??0);
               if(diferenca!==0)return diferenca;
@@ -944,22 +944,23 @@ function escalaLinhas(valores: number[], percentual = false) {
 }
 
 function inicioFaixaEtaria(rotulo: string): number | null {
-  const texto = rotulo.split(" · ").map(p=>p.trim()).find(p=>/^\d{1,3}\s*(?:[-–—−]|\+|a\s|até\s)/i.test(p))?.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim() ?? rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  // Rótulos compactos de idade (4–6, 12-13, 16+) também são faixas.
-  // Limites plausíveis evitam interpretar intervalos de anos-calendário como idade.
-  const compacto = texto.match(/^(?:entre\s+)?(\d{1,3})\s*(?:a|ate|[-–—−])\s*(\d{1,3})(?:\s*anos?)?$/);
-  if (compacto && Number(compacto[1]) <= Number(compacto[2]) && Number(compacto[2]) <= 130) return Number(compacto[1]);
-  const aberto = texto.match(/^(\d{1,3})\s*(?:\+|anos?\s*(?:ou|e)\s*mais|(?:ou|e)\s*mais)$/);
-  if (aberto && Number(aberto[1]) <= 130) return Number(aberto[1]);
-  if (!/\b(an(?:o|os)|idade|idades)\b/.test(texto)) return null;
-  const limite = texto.match(/\b(?:menor(?:es)? de|menos de|abaixo de|ate)\s*(\d{1,3})/);
-  if (limite) return Number(limite[1])-0.5;
-  const entre = texto.match(/(?:entre\s+)?(\d{1,3})\s*(?:a|ate|[-–])\s*\d{1,3}\s*anos?/);
-  if (entre) return Number(entre[1]);
-  const acima = texto.match(/(?:acima de|mais de)\s*(\d{1,3})/);
-  if (acima) return Number(acima[1]) + 1;
-  const simples = texto.match(/\b(\d{1,3})\s*anos?\b/);
-  return simples ? Number(simples[1]) : null;
+  for (const parte of rotulo.split(" · ")) {
+    const texto = parte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    // Menores de um ano (inclusive notação compacta do SINAN) começam em zero.
+    if (/^(?:<\s*1|menor(?:es)?\s+(?:de|que)\s*1|menos\s+de\s*1|abaixo\s+de\s*1|inferior(?:es)?\s+a\s*1|0\s*[-–—−]\s*11\s*mes(?:es)?)(?:\s*anos?(?:\s+de\s+idade)?)?$/.test(texto)) return 0;
+    const compacto = texto.match(/^(?:entre\s+)?(\d{1,3})\s*(?:a|ate|[-–—−])\s*(\d{1,3})(?:\s*anos?(?:\s+de\s+idade)?)?$/);
+    if (compacto && Number(compacto[1]) <= Number(compacto[2]) && Number(compacto[2]) <= 130) return Number(compacto[1]);
+    const aberto = texto.match(/^(\d{1,3})\s*(?:\+|anos?\s*(?:ou|e)\s*mais|(?:ou|e)\s*mais)$/);
+    if (aberto && Number(aberto[1]) <= 130) return Number(aberto[1]);
+    if (!/\b(an(?:o|os)|idade|idades)\b/.test(texto)) continue;
+    const limite = texto.match(/^(?:<\s*|menor(?:es)?\s+(?:de|que)\s*|menos\s+de\s*|abaixo\s+de\s*|ate\s*)(\d{1,3})\s*anos?\b/);
+    if (limite && Number(limite[1]) <= 130) return Math.max(0, Number(limite[1])-0.5);
+    const acima = texto.match(/^(?:acima de|mais de)\s*(\d{1,3})\s*anos?\b/);
+    if (acima && Number(acima[1]) <= 130) return Number(acima[1]) + 1;
+    const simples = texto.match(/^(\d{1,3})\s*anos?(?:\s+de\s+idade)?$/);
+    if (simples && Number(simples[1]) <= 130) return Number(simples[1]);
+  }
+  return null;
 }
 function categoriaSemIdade(nome:string):boolean {
   return /^(?:total(?: geral)?|ignorado|ignorada|n[aã]o informad[oa]|sem informa[çc][ãa]o|idade desconhecida|n[aã]o preenchid[oa])$/i.test(nome.trim());
@@ -990,11 +991,13 @@ function GraficoHorizontalAgrupado({dados,titulo,formatar}:{dados:DadoEixo01[];t
     grupos.get(chave)!.dados.push(d);
   }
   const maiorGrupo=(g:{dados:DadoEixo01[]})=>Math.max(...g.dados.map(d=>Math.abs(valorExibicao(d))));
+  const categoriasEtarias = dados.some(d=>inicioFaixaEtaria(d.categoria_recorte)!==null) && (dados.every(d=>inicioFaixaEtaria(d.categoria_recorte)!==null || categoriaSemIdade(d.categoria_recorte)) || /faixa\s+et[aá]ria|idade/i.test(titulo));
   const linhas=[...grupos.values()].sort((a,b)=>{
-    if (dados.length > 0 && dados.every(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)) {
+    if (categoriasEtarias) {
       const idadeA=inicioFaixaEtaria(a.dados[0].categoria_recorte) ?? Infinity;
       const idadeB=inicioFaixaEtaria(b.dados[0].categoria_recorte) ?? Infinity;
       if (idadeA !== idadeB) return idadeA-idadeB;
+      return a.nome.localeCompare(b.nome,"pt-BR",{numeric:true});
     }
     return maiorGrupo(b)-maiorGrupo(a)||a.nome.localeCompare(b.nome,"pt-BR");
   });
@@ -1113,7 +1116,7 @@ function GraficoBarrasAgrupadas({ dados, titulo }: { dados: DadoEixo01[]; titulo
     grupos.get(chave)!.valores.set(d.serie_subrecorte.trim(), d);
   }
   const linhas = Array.from(grupos.values());
-  const faixasEtarias = linhas.length > 0 && linhas.every(g => inicioFaixaEtaria(g.rotulo) !== null);
+  const faixasEtarias = linhas.some(g => inicioFaixaEtaria(g.rotulo) !== null) && (linhas.every(g => inicioFaixaEtaria(g.rotulo) !== null || categoriaSemIdade(g.rotulo)) || /faixa\s+et[aá]ria|idade/i.test(titulo));
   linhas.sort((a,b) => compararCategoriasGrafico(
     a.rotulo,b.rotulo,
     Math.max(0,...Array.from(a.valores.values()).map(d=>Number(d.valor))),
@@ -1196,7 +1199,7 @@ function GraficoBarrasSeparadasPorSerie({ dados, titulo }: { dados: DadoEixo01[]
         {series.map((serie,si)=>{
           const valores=dados.filter(d=>d.serie_subrecorte.trim()===serie)
             .sort((a,b)=>compararCategoriasGrafico(a.categoria_recorte,b.categoria_recorte,valor(a),valor(b),
-              dados.every(d=>inicioFaixaEtaria(d.categoria_recorte)!==null)));
+              dados.some(d=>inicioFaixaEtaria(d.categoria_recorte)!==null) && (dados.every(d=>inicioFaixaEtaria(d.categoria_recorte)!==null || categoriaSemIdade(d.categoria_recorte)) || /faixa\s+et[aá]ria|idade/i.test(titulo))));
           return <div className="radar-series-separated-group" key={serie}>
             <div className="radar-series-separated-bars">
               {valores.map((d,i)=>{
