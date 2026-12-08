@@ -439,4 +439,4 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
   </div>;
 }
 
-// Nova tentativa de publicação das correções acumuladas de 08/12/2026.
+// Correções acumuladas de Saúde revisadas para publicação em 08/12/2026.
