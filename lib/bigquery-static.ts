@@ -276,7 +276,7 @@ async function valoresEixo(numero: string): Promise<DadoEixo01Registro[]> {
       categoria_recorte: String(row.categoria ?? row.categoria_recorte ?? ""),
       serie_subrecorte: String(row.serie ?? row.serie_subrecorte ?? ""),
       metrica: String(row.metrica ?? ""),
-      valor: row.valor == null ? "" : Number(row.valor),
+      valor: row.valor == null || String(row.valor).trim() === "" ? "" : Number.isFinite(Number(row.valor)) ? Number(row.valor) : String(row.valor),
       publicar: "SIM",
       atualizado_em: String(row.atualizado_em ?? ""),
       tipo_valor: normalizarId(row.indicador_id ?? row.id_indicador) === "10.1.8" && row.valor != null && String(row.valor).trim() !== "" && Number.isFinite(Number(row.valor)) && /^(?:moeda|monet[aá]rio)$/i.test(String(row.tipo_valor ?? "").trim()) ? "inteiro" : String(row.tipo_valor ?? ""),
@@ -297,6 +297,6 @@ export const getIndicadores = unstable_cache(catalogo, ["mapa-catalogo-v10-todos
   tags: ["mapa-indicadores"], revalidate: 120,
 });
 // O argumento numero faz parte da chave de cache, isolando cada um dos 12 eixos.
-export const getDadosEixo = unstable_cache(valoresEixo, ["mapa-eixos-v5-todos"], {
+export const getDadosEixo = unstable_cache(valoresEixo, ["mapa-eixos-v6-todos"], {
   tags: ["mapa-eixos"], revalidate: 120,
 });
