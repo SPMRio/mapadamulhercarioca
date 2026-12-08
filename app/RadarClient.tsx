@@ -562,6 +562,17 @@ function exibirPeriodo(periodo: string): string {
   return mes?MESES_CURTOS[mes.mes-1]+"/"+mes.ano:valor;
 }
 
+function anoSubanual(periodo: string): number | undefined {
+  return (identificarMes(periodo) ?? identificarTrimestre(periodo))?.ano;
+}
+
+function exibirPeriodoNoAno(periodo: string): string {
+  const mes = identificarMes(periodo);
+  if (mes) return MESES_CURTOS[mes.mes - 1];
+  const trimestre = identificarTrimestre(periodo);
+  return trimestre ? trimestre.trimestre + "º Tri." : exibirPeriodo(periodo);
+}
+
 type DadoEixo01 = {
   id_indicador: string;
   periodo: string;
@@ -1571,7 +1582,7 @@ function GraficoComRolagem({ children, rotulo }: { children: ReactNode; rotulo: 
   </>;
 }
 
-function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=false,temTotal=true,compacto=false,individualInicial=false,avisarTotal=true,patrulha=false}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string;comparativoRaca?:boolean;principal?:boolean;temTotal?:boolean;compacto?:boolean;individualInicial?:boolean;avisarTotal?:boolean;patrulha?:boolean}) {
+function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=false,temTotal=true,compacto=false,individualInicial=false,avisarTotal=true,patrulha=false,ano}:{dados:DadoEixo01[];formatar:(d:DadoEixo01)=>string;comparativoRaca?:boolean;principal?:boolean;temTotal?:boolean;compacto?:boolean;individualInicial?:boolean;avisarTotal?:boolean;patrulha?:boolean;ano?:number}) {
   const [chaveAtiva,setChaveAtiva] = useState<string|null>(null);
   const series = Array.from(dados.reduce((grupos,d) => {
     const key=chaveSerieHistorica(d);
@@ -1594,6 +1605,11 @@ function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=fals
         .map(x=>String(x??"").trim()).filter(Boolean).join(" · ") || "Total"));
       return {chave,nome,valores};
     }).filter(item=>item.valores.length>=2)
+    .map(serie => ano === undefined ? serie : {
+      ...serie,
+      valores: serie.valores.filter(d => anoSubanual(d.periodo) === ano),
+    })
+    .filter(serie => serie.valores.length > 0)
     .sort((a,b)=>comparativoRaca?(["Mulheres","Brancas","Negras"].indexOf(a.nome)-["Mulheres","Brancas","Negras"].indexOf(b.nome)):a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
   if(compacto){const repetidos=new Set(series.filter(a=>series.filter(b=>a.nome===b.nome).length>1).map(a=>a.nome));for(const serie of series){if(repetidos.has(serie.nome)){const d=serie.valores[0];serie.nome=[d.territorio,d.categoria_recorte,d.serie_subrecorte,d.metrica].filter(Boolean).join(" · ")||"Total";}}}
   const escolhida=principal?undefined:chaveAtiva===null&&individualInicial?(series.find(s=>s.nome==="Mulheres")??series[0]):series.find(s=>s.chave===chaveAtiva);
@@ -1635,7 +1651,7 @@ function HistoricoIndicador({dados,formatar,comparativoRaca=false,principal=fals
         <GraficoComRolagem rotulo="Gráfico da evolução histórica">
           <svg viewBox="0 0 900 335" role="group" aria-label={escolhida?"Evolução histórica: "+escolhida.nome:"Evolução histórica dos recortes"} preserveAspectRatio="xMidYMid meet">
             {marcas.map((v,i)=><g key={i}><line x1="78" x2="826" y1={y(v)} y2={y(v)} stroke="#e8dfee" strokeWidth="1.5"/><text x="68" y={y(v)+4} textAnchor="end" fontSize="12" fill="#52627b">{numeroEixo(v)}</text></g>)}
-            {periodos.map((p,i)=>(i%intervalo===0||i===periodos.length-1)&&<text key={p} x={x(i)} y="307" textAnchor="middle" fontSize="12" fill="#293b60">{exibirPeriodo(p)}</text>)}
+            {periodos.map((p,i)=>(i%intervalo===0||i===periodos.length-1)&&<text key={p} x={x(i)} y="307" textAnchor="middle" fontSize="12" fill="#293b60">{ano === undefined ? exibirPeriodo(p) : exibirPeriodoNoAno(p)}</text>)}
             {grupo.map(s=>{
               const porPeriodo=new Map(s.valores.map(d=>[d.periodo.trim(),d]));
               const trechos:string[][]=[];let atual:string[]=[];
@@ -2132,27 +2148,29 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
   const periodos=Array.from(new Set(registros.filter(d=>tipo==="tabela"||(String(d.valor).trim()!=="" && Number.isFinite(Number(d.valor)))).map(d=>d.periodo.trim()).filter(Boolean)))
     .sort((a,b)=>ordenarPeriodo(b)-ordenarPeriodo(a)||b.localeCompare(a,"pt-BR",{numeric:true}));
   const temporal=!ehMapa && ["linhas","comparativo"].includes(tipo);
-  const meses = periodos.map(identificarMes);
-  const anos = [...new Set(meses.flatMap(mes => mes ? [String(mes.ano)] : []))];
-  const mensalPorAno = temporal && !comparacaoAnual && !comparativoNaPrincipal && !generoNaPrincipal &&
-    meses.every(mes => mes !== null) && anos.length > 1;
-  const opcoesPeriodo = mensalPorAno ? anos : periodos;
-  const todosPeriodos = temporal && !mensalPorAno;
+  const anosSubanuais = periodos.map(anoSubanual);
+  const anos = [...new Set(anosSubanuais.flatMap(ano => ano === undefined ? [] : [String(ano)]))]
+    .sort((a, b) => Number(b) - Number(a));
+  const periodoPorAno = aba === "grafico" && (temporal || temHistorico) && !comparacaoAnual &&
+    anosSubanuais.every(ano => ano !== undefined) && anos.length > 1;
+  const opcoesPeriodo = periodoPorAno ? anos : periodos;
+  const todosPeriodos = temporal && !periodoPorAno;
   const permite=aba==="grafico" && !["tabela","texto"].includes(tipo) && opcoesPeriodo.length>1;
   const selecionado = opcoesPeriodo.includes(escolha) || (todosPeriodos && escolha === "__todos__")
     ? escolha
     : todosPeriodos ? "__todos__" : opcoesPeriodo[0];
   const recorte = permite && selecionado !== "__todos__"
-    ? registros.filter(d => mensalPorAno
-      ? identificarMes(d.periodo)?.ano === Number(selecionado)
+    ? registros.filter(d => periodoPorAno
+      ? anoSubanual(d.periodo) === Number(selecionado)
       : d.periodo.trim() === selecionado)
     : registros;
+  const ano = periodoPorAno ? Number(selecionado) : undefined;
   return <>
     {temHistorico && <div className="radar-period-mode" role="group" aria-label="Visualização temporal">
       <button type="button" className={visao==="atual"?"active":""} aria-pressed={visao==="atual"} onClick={()=>setVisao("atual")}>Visualização principal</button>
       <button type="button" className={visao==="historico"?"active":""} aria-pressed={visao==="historico"} onClick={()=>setVisao("historico")}>Evolução histórica</button>
     </div>}
-    {aba==="grafico" && !mostrarHistorico && !comparativoNaPrincipal && !generoNaPrincipal && (!comparacaoAnual||periodos.length===1) && alvoPeriodo && periodos.length>0 && createPortal(
+    {aba==="grafico" && (periodoPorAno || (!mostrarHistorico && !comparativoNaPrincipal && !generoNaPrincipal && (!comparacaoAnual||periodos.length===1))) && alvoPeriodo && periodos.length>0 && createPortal(
       periodos.length===1 ? <span style={{display:"inline-flex",alignItems:"center",background:"#f2edf7",color:"#17365a",borderRadius:18,padding:"8px 14px",fontSize:12,fontWeight:600}}>{exibirPeriodo(periodos[0])}</span> :
       permite ? <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
         <label htmlFor="radar-periodo-principal" style={{fontSize:12,fontWeight:600,color:"#17365a"}}>{opcoesPeriodo.every(p=>/^\d{4}$/.test(p))?"Selecione o ano":"Selecione o período"}</label>
@@ -2164,8 +2182,8 @@ function VisualizacaoComPeriodo({ indicador, dados, aba, indicadores }: { indica
     {mostrarHistorico&&patrulha ? <>
       {patrulha.calculados.length>0&&<p className="radar-history-note">Total calculado pela soma das quatro zonas com dados publicados em {patrulha.calculados.sort((a,b)=>ordenarPeriodo(a)-ordenarPeriodo(b)).map(exibirPeriodo).join(", ")}.</p>}
       {patrulha.ausentes.length>0&&<p className="radar-history-note">Não há total comparável para {patrulha.ausentes.map(exibirPeriodo).join(", ")}; não foram somados recortes incompletos ou divergentes.</p>}
-      <HistoricoIndicador key="patrulha-total" dados={patrulha.totais} formatar={formatarDadoIndicador} patrulha principal />
-    </> : mostrarHistorico ? <HistoricoIndicador key="historico" dados={comparativoNaPrincipal&&comparativoRaca?comparativoRaca.historico:historico} formatar={formatarDadoIndicador} comparativoRaca={comparativoNaPrincipal} temTotal={comparativoRaca?.temTotal??true} compacto={generoNaPrincipal} individualInicial={generoNaPrincipal||(comparativoNaPrincipal&&!apenasRecortesRaciais&&!(comparativoRaca?.temTotal))} avisarTotal={tipoRaca!=="ocupadas"&&!apenasRecortesRaciais} /> : comparativoNaPrincipal&&comparativoRaca ? <HistoricoIndicador key="principal-raca" dados={comparativoRaca.principal} formatar={formatarDadoIndicador} comparativoRaca principal /> : generoNaPrincipal ? <HistoricoIndicador key="principal-genero" dados={historico} formatar={formatarDadoIndicador} compacto principal /> : patrulha&&tipo==="linhas" ? <HistoricoIndicador key="patrulha-zonas" dados={patrulha.zonas} formatar={formatarDadoIndicador} patrulha principal /> : comparacaoAnual&&orientacaoAnual ? <ComparacaoAnual dados={patrulha?patrulha.zonas:historicoOriginal} titulo={indicador.titulo} orientacao={orientacaoAnual} /> : comparacaoAnual&&["linhas","comparativo","barras_empilhadas","cards"].includes(tipo) ? <VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal} aba={aba} /> : comparacaoAnual&&periodos.length>1&&!["texto","tabela"].includes(tipo) ? <div className="radar-annual-panels">{[...periodos].reverse().map(p=><section key={p}><h4>{exibirPeriodo(p)}</h4><VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal.filter(d=>d.periodo.trim()===p)} aba={aba}/></section>)}</div> : <VisualizacaoEixo1 key={mensalPorAno ? selecionado : undefined} indicador={indicador} dados={recorte} aba={aba} mesesNoMesmoAno={mensalPorAno} />}
+      <HistoricoIndicador key="patrulha-total" ano={ano} dados={patrulha.totais} formatar={formatarDadoIndicador} patrulha principal />
+    </> : mostrarHistorico ? <HistoricoIndicador key="historico" ano={ano} dados={comparativoNaPrincipal&&comparativoRaca?comparativoRaca.historico:historico} formatar={formatarDadoIndicador} comparativoRaca={comparativoNaPrincipal} temTotal={comparativoRaca?.temTotal??true} compacto={generoNaPrincipal} individualInicial={generoNaPrincipal||(comparativoNaPrincipal&&!apenasRecortesRaciais&&!(comparativoRaca?.temTotal))} avisarTotal={tipoRaca!=="ocupadas"&&!apenasRecortesRaciais} /> : comparativoNaPrincipal&&comparativoRaca ? <HistoricoIndicador key="principal-raca" ano={ano} dados={comparativoRaca.principal} formatar={formatarDadoIndicador} comparativoRaca principal /> : generoNaPrincipal ? <HistoricoIndicador key="principal-genero" ano={ano} dados={historico} formatar={formatarDadoIndicador} compacto principal /> : patrulha&&tipo==="linhas" ? <HistoricoIndicador key="patrulha-zonas" ano={ano} dados={patrulha.zonas} formatar={formatarDadoIndicador} patrulha principal /> : comparacaoAnual&&orientacaoAnual ? <ComparacaoAnual dados={patrulha?patrulha.zonas:historicoOriginal} titulo={indicador.titulo} orientacao={orientacaoAnual} /> : comparacaoAnual&&["linhas","comparativo","barras_empilhadas","cards"].includes(tipo) ? <VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal} aba={aba} /> : comparacaoAnual&&periodos.length>1&&!["texto","tabela"].includes(tipo) ? <div className="radar-annual-panels">{[...periodos].reverse().map(p=><section key={p}><h4>{exibirPeriodo(p)}</h4><VisualizacaoEixo1 indicador={indicador} dados={registrosPrincipal.filter(d=>d.periodo.trim()===p)} aba={aba}/></section>)}</div> : <VisualizacaoEixo1 key={periodoPorAno ? selecionado : undefined} indicador={indicador} dados={recorte} aba={aba} periodoPorAno={periodoPorAno} />}
   </>;
 }
 
@@ -2421,7 +2439,7 @@ function dimensaoPizza(dados:DadoEixo01[]):"categoria"|"serie"|"territorio"{
   return "categoria";
 }
 
-function VisualizacaoEixo1({ indicador, dados, aba, mesesNoMesmoAno = false }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; aba: "grafico" | "tabela"; mesesNoMesmoAno?: boolean }) {
+function VisualizacaoEixo1({ indicador, dados, aba, periodoPorAno = false }: { indicador: Indicador & { tipo_visualizacao?: string }; dados: DadoEixo01[]; aba: "grafico" | "tabela"; periodoPorAno?: boolean }) {
   const [metrica, setMetrica] = useState("");
   const [ordem, setOrdem] = useState<"maior" | "menor">("maior");
   const [pontoAtivo, setPontoAtivo] = useState<null | {periodo:string;serie:string;valor:string;cor:string;x:number;y:number}>(null);
@@ -2702,8 +2720,7 @@ function VisualizacaoEixo1({ indicador, dados, aba, mesesNoMesmoAno = false }: {
             <text x="65" y={linhaY(v)+5} fontSize="12" textAnchor="end" fill="#53657c">{formatarEixoLinha(v)}</text></g>;
         })}
         {periodos.map((p,i) => {
-          const mes = identificarMes(p);
-          const rotulo = mes && mesesNoMesmoAno ? MESES_CURTOS[mes.mes - 1] : exibirPeriodo(p);
+          const rotulo = periodoPorAno ? exibirPeriodoNoAno(p) : exibirPeriodo(p);
           return <text key={p} x={linhaX(i)} y="367" fontSize="12" textAnchor="middle" fill="#53657c">{rotulo}</text>;
         })}
         {seriesLinha.map((serie,i) => {
