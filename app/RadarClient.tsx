@@ -2,6 +2,7 @@
 
 import InfograficoCanva from "./InfograficoCanva";
 import { TEXTOS_REVISAO } from "./textos-revisao-cards";
+import { TABELAS_CULTURA_REVISAO } from "./tabelas-cultura-revisao";
 import { regioes } from "./regioes-administrativas";
 
 import {
@@ -2826,6 +2827,11 @@ export default function RadarClient({
   );
   const selecionado = indicadoresDoTema.find(item => item.indicador_id === indicadorId);
   const tipoSelecionado=selecionado?tipoIndicador(selecionado):"";
+  const temDadosPublicados=!!selecionado&&dadosEixo01.some(d=>d.id_indicador===selecionado.indicador_id);
+  const dadosContingencia=selecionado&&tipoSelecionado==="tabela"&&!temDadosPublicados
+    ? TABELAS_CULTURA_REVISAO.filter(d=>d.id_indicador===selecionado.indicador_id):[];
+  const usandoContingencia=dadosContingencia.length>0;
+  const dadosVisualizacao=usandoContingencia?[...dadosEixo01,...dadosContingencia]:dadosEixo01;
   const cardSelecionado=ehCard(tipoSelecionado);
   const cardTemNumeros=cardSelecionado&&dadosEixo01.some(d=>d.id_indicador===selecionado?.indicador_id&&dadoNumericoCard(d));
   const exibirAbas=tipoSelecionado!=="tabela"&&selecionado?.indicador_id!=="11.1.3"&&(!cardSelecionado||cardTemNumeros);
@@ -3097,8 +3103,11 @@ export default function RadarClient({
                             : "Ainda não registrada"}
                         </div>
                       )}
-                      {(cardSelecionado||dadosEixo01.some(d => d.id_indicador === selecionado.indicador_id)) ? (
-                        <VisualizacaoComPeriodo indicador={selecionado} dados={dadosEixo01} aba={abaVisualizacao} indicadores={indicadores} />
+                      {(cardSelecionado||temDadosPublicados||usandoContingencia) ? (
+                        <>
+                          {usandoContingencia&&<p className="radar-history-note">Dados da base editorial fornecida em 08/12/2026, apresentados enquanto não há registros deste indicador disponíveis na consulta ao BigQuery.</p>}
+                          <VisualizacaoComPeriodo indicador={selecionado} dados={dadosVisualizacao} aba={abaVisualizacao} indicadores={indicadores} />
+                        </>
                       ) : (
                         <div className="radar-chart-empty" role="status">
                           <div className="radar-chart-grid" aria-hidden="true" />
