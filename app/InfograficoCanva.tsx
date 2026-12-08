@@ -265,6 +265,26 @@ function revisarCamadaSeguranca(titulo: string, i: number, camada: Camada): Cama
   return camada;
 }
 
+// Ajustes locais de alinhamento no eixo Meninas, mantendo os grupos e dados.
+function revisarCamadaMeninas(titulo: string, i: number, camada: Camada): Camada {
+  if (titulo !== "MENINAS") return camada;
+  const centroTexto = (x: number, w: number) => ({
+    ...camada, x, w, text: camada.text?.map(t=>({...t,a:"center" as const}))
+  });
+  // Primeira coluna: centro entre a borda do quadro e o divisor.
+  if (i === 15 || i === 69) return centroTexto(30.4,154.75);
+  // Mantém percentuais e respectivas categorias juntos, centralizando o grupo.
+  if ([8,9,10,70,71,72,73,74,75].includes(i)) return {...camada,x:camada.x+11.5};
+  if ([11,12,14,16,24,76].includes(i)) return {...camada,x:camada.x-3.3};
+  // Terceira coluna: todos os textos e números no mesmo eixo central.
+  if ([89,97,98,99,100].includes(i)) return centroTexto(372.43,150);
+  if (i === 44 && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:"Meninas em acolhimento institucional"}))};
+  // Traçado original do chapéu, sem a máscara que cortava as extremidades.
+  if (i === 50 && camada.media?.url.endsWith("/06-50.svg"))
+    return {...camada,media:undefined,svg:{"view":"221.415625 412.70078099999995 59.114062999999994 35.94218800000008","paths":[{"d":"M 272.535156 427.476562 L 251.199219 435.6875 C 242.027344 432.121094 232.726562 428.789062 223.617188 425.089844 C 223.019531 424.84375 222.015625 424.714844 222.46875 423.867188 L 250.894531 413.300781 L 251.328125 413.300781 C 251.328125 413.300781 279.785156 423.882812 279.785156 423.882812 C 279.929688 424.074219 279.914062 424.609375 279.652344 424.714844 L 274.121094 426.839844 L 273.949219 427.054688 L 273.949219 435.554688 C 275.476562 436.183594 275.492188 438.117188 274.121094 438.960938 C 274.601562 440.054688 274.964844 441.203125 275.183594 442.382812 C 275.386719 443.472656 275.636719 445.046875 275.679688 446.152344 C 275.707031 446.660156 275.460938 446.910156 275.082031 447.214844 C 274.0625 448.03125 272.609375 448.042969 271.546875 447.289062 C 270.6875 446.660156 270.863281 446.167969 270.949219 445.222656 C 271.152344 443.152344 271.515625 440.957031 272.359375 439.0625 C 272.144531 438.714844 271.765625 438.511719 271.589844 438.117188 C 271.136719 437.15625 271.53125 436.023438 272.519531 435.644531 L 272.519531 427.523438 Z M 272.535156 427.476562 ","fill":"#6d2dad"}]}};
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -323,7 +343,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaCuidados(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase)));
+                const item = revisarCamadaCuidados(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase))));
                 if (!item) return null;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
