@@ -612,12 +612,31 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
  .portal-hero .intro-content{width:min(100%,620px)}
  main>.dashboard>.sidebar{padding:20px}
  main>.dashboard>.sidebar>p{display:block;margin-bottom:14px}
- main>.dashboard>.sidebar .theme-list{gap:6px;max-width:none}
- main>.dashboard>.sidebar .theme-list>button{min-height:44px;white-space:nowrap}
+ main>.dashboard>.sidebar .theme-list {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+ }
+ main>.dashboard>.sidebar .theme-list>button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #ffffff42;
+  font-size: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+ }
  main>.dashboard>.sidebar .theme-list>button:not(.active)::after{display:none}
  main>.dashboard>.sidebar .sidebar-catalogo{margin-top:16px}
  main>.dashboard>.sidebar .source-note{display:flex;margin-top:16px}
  .portal-footer#sobre .footer-links{align-items:flex-start}
+}
+@media (max-width: 470px) {
+ main>.dashboard>.sidebar .theme-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+ }
 }
 @media(max-width:560px){
  .portal-hero.intro{min-height:460px;padding:30px 22px}
@@ -761,7 +780,6 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 .radar-view-legend.radar-legend-compact{font-size:11px;gap:8px 12px;margin-bottom:14px}
 @media(max-width:560px){.radar-annual-chart .radar-horizontal-meta strong{font-size:12px;white-space:normal;text-align:right}}
 
-.theme-select,
 .radar-svg-hint {
   display: none;
 }
@@ -783,38 +801,6 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 
 .radar-mapa-instrucao {
   margin-top: 12px;
-}
-
-@media (max-width: 900px) {
-  main > .dashboard > .sidebar {
-    overflow: visible;
-  }
-
-  main > .dashboard > .sidebar > p,
-  main > .dashboard > .sidebar .theme-list {
-    display: none;
-  }
-
-  .theme-select {
-    display: grid;
-    gap: 8px;
-  }
-
-  .theme-select label {
-    font-weight: 900;
-  }
-
-  .theme-select select {
-    width: 100%;
-    min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid #c488f4;
-    border-radius: 8px;
-    background: #fff;
-    color: #32104f;
-    font: inherit;
-    font-size: 16px;
-  }
 }
 
 @media (max-width: 680px) {

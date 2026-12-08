@@ -2966,19 +2966,11 @@ export default function RadarClient({
       <div className="portal-divider portal-divider-top" aria-hidden="true" />
       <section className="dashboard" id="dados">
         <aside className="sidebar">
-          <p>Eixos Temáticos</p>
-          <div className="theme-select">
-            <label htmlFor="radar-eixo">Eixo temático</label>
-            <select id="radar-eixo" value={tema} onChange={event => selecionarTema(event.target.value)}>
-              {temas.map((item, index) => (
-                <option value={item} key={item}>{String(index + 1).padStart(2, "0")}. {tituloEixo(item)}</option>
-              ))}
-            </select>
-          </div>
-          <div className="theme-list">
+          <p id="radar-eixos-titulo">Eixos temáticos</p>
+          <div className="theme-list" role="group" aria-labelledby="radar-eixos-titulo">
             {temas.map((item, index) => (
               <button type="button" className={tema === item ? "active" : ""}
-                onClick={() => selecionarTema(item)} key={item}>
+                aria-pressed={tema === item} onClick={() => selecionarTema(item)} key={item}>
                 <span>{String(index + 1).padStart(2, "0")}.</span>
                 {tituloEixo(item)}
               </button>
