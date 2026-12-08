@@ -681,3 +681,19 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
  .portal-footer#sobre{grid-template-columns:minmax(0,1fr);gap:22px;padding:30px 22px}
  .portal-footer#sobre>p,.portal-footer#sobre .footer-links{grid-column:auto;grid-row:auto;justify-self:start}
 }
+
+/* Tooltip comparativo único dos gráficos de barras agrupadas. */
+.radar-category-tooltip{position:fixed;z-index:10010;pointer-events:none;width:max-content;min-width:190px;max-width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:hidden;padding:14px 16px;border:1px solid #dfd1ea;border-radius:12px;background:#fff;color:#13335a;box-shadow:0 8px 28px #26113a26;font-family:"Cera Pro",Arial,sans-serif;font-size:13px;line-height:1.4;box-sizing:border-box}
+.radar-category-tooltip-heading{display:flex;flex-direction:column;gap:3px;padding-bottom:10px;border-bottom:1px solid #eee6f3;margin-bottom:10px}
+.radar-category-tooltip-heading strong{font-size:15px;font-weight:900;overflow-wrap:anywhere}
+.radar-category-tooltip-heading>span{font-size:12px;font-weight:400;color:#63718a}
+.radar-category-tooltip-rows{display:grid;gap:8px}
+.radar-category-tooltip-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:baseline;gap:8px}
+.radar-category-tooltip-row>i{display:block;width:10px;height:10px;border-radius:3px}
+.radar-category-tooltip-row>span{min-width:0;overflow-wrap:anywhere;font-weight:500}
+.radar-category-tooltip-row small{display:block;font-size:11px;font-weight:400;color:#63718a}
+.radar-category-tooltip-row>b{font-weight:900;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.radar-grouped-category{cursor:help;border-radius:5px}
+.radar-grouped-category:focus-visible{outline:2px solid #6d2dad;outline-offset:3px}
+.radar-grouped-category.is-tooltip-active .radar-grouped-bar{filter:brightness(1.08);outline:none}
+.radar-grouped-root .radar-grouped-legend>i{display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:3px;visibility:visible;opacity:1}
