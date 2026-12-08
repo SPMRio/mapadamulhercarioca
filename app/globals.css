@@ -855,3 +855,16 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
     margin-top: 8px;
   }
 }
+
+/* Comparação de períodos em barras verticais, conforme o tipo cadastrado. */
+.radar-annual-vertical .radar-annual-panel{display:grid;gap:12px}
+.radar-annual-vertical .radar-grouped-chart{padding-top:48px}
+.radar-annual-vertical .radar-grouped-bars{max-width:360px;margin-inline:auto}
+.radar-annual-vertical .radar-annual-slot{max-width:110px}
+.radar-annual-vertical .radar-grouped-bar{position:relative}
+.radar-annual-vertical .radar-annual-value{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);font-size:12px;font-weight:500;color:#13335a;white-space:nowrap;pointer-events:none}
+.radar-annual-vertical .radar-grouped-category:not(:only-child) .radar-annual-value{font-size:clamp(9px,.72vw,12px)}
+.radar-annual-panels{display:grid;gap:24px}
+.radar-annual-panels>section{min-width:0}
+.radar-annual-panels>section>h4{margin:16px 24px 0;color:#13335a;font-size:16px}
+@media(max-width:680px){.radar-annual-vertical .radar-grouped-category:has(.radar-annual-slot:nth-child(2)) .radar-annual-value{display:none}}
