@@ -676,9 +676,36 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
  .portal-footer#sobre .footer-links{grid-column:2;grid-row:1/3;justify-self:end;align-self:center}
 }
 @media screen and (max-width:560px){
- .portal-hero.intro{padding:28px 22px}
- .portal-hero .portal-brand{margin-bottom:30px}
- .portal-hero .portal-title{margin-bottom:22px}
+ .portal-hero.intro {
+  min-height: 0;
+  padding: 24px 20px 28px;
+  background: #32104f;
+ }
+ .portal-hero.intro::before {
+  background-image: linear-gradient(105deg, rgba(50, 16, 79, .94), rgba(50, 16, 79, .68)), url("/arte-cabecalho.png");
+  background-position: center, 62% center;
+ }
+ .portal-hero .portal-brand {
+  margin-bottom: 20px;
+ }
+ .portal-hero .spm-official-logo {
+  width: 154px;
+ }
+ .portal-hero .portal-title {
+  width: min(100%, 258px);
+  margin-bottom: 16px;
+ }
+ .portal-hero .intro-content > p {
+  max-width: 36ch;
+  font-size: 16px;
+  line-height: 1.45;
+ }
+ .portal-hero .portal-explore {
+  margin-top: 20px;
+ }
+ .portal-hero .portal-explore-art {
+  width: 224px;
+ }
  .portal-footer#sobre{grid-template-columns:minmax(0,1fr);gap:22px;padding:30px 22px}
  .portal-footer#sobre>p,.portal-footer#sobre .footer-links{grid-column:auto;grid-row:auto;justify-self:start}
 }
