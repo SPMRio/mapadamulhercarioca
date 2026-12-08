@@ -655,3 +655,29 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
  .portal-hero .portal-explore{margin-top:26px}
  .portal-hero .portal-explore-art{width:260px}
 }
+
+/* Alinhamento do cabeçalho e rodapé conforme o guia da Comunicação. */
+@media screen{
+ .portal-hero.intro{align-items:center;padding:42px 6.5vw}
+ .portal-hero .portal-brand{margin:0 0 42px}
+ .portal-hero .portal-title{margin:0 0 28px}
+ .portal-footer#sobre{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px;min-height:210px;padding:44px 3.5vw}
+ .portal-footer#sobre>div:first-child{justify-self:start;line-height:1.25;font-size:26px}
+ .portal-footer#sobre>p{justify-self:center;width:100%;max-width:365px;margin:0;font-size:clamp(12px,.9vw,16px);font-weight:400;line-height:1.45;text-align:left;color:#f0e5f9}
+ .portal-footer#sobre .footer-links{justify-self:end;justify-content:center;align-items:flex-start;gap:14px;margin:0;font-size:clamp(12px,.9vw,16px);font-weight:400;line-height:1.4;color:#64cbea}
+ .portal-footer#sobre .footer-links a:focus-visible{outline:2px solid #fad049;outline-offset:4px}
+}
+@media screen and (max-width:900px){
+ .portal-hero.intro{padding:36px 24px}
+ .portal-hero .portal-brand{margin-bottom:32px}
+ .portal-footer#sobre{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:32px 24px}
+ .portal-footer#sobre>p{grid-column:1;justify-self:start;max-width:365px}
+ .portal-footer#sobre .footer-links{grid-column:2;grid-row:1/3;justify-self:end;align-self:center}
+}
+@media screen and (max-width:560px){
+ .portal-hero.intro{padding:28px 22px}
+ .portal-hero .portal-brand{margin-bottom:30px}
+ .portal-hero .portal-title{margin-bottom:22px}
+ .portal-footer#sobre{grid-template-columns:minmax(0,1fr);gap:22px;padding:30px 22px}
+ .portal-footer#sobre>p,.portal-footer#sobre .footer-links{grid-column:auto;grid-row:auto;justify-self:start}
+}
