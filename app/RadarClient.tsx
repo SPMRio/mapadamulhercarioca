@@ -2165,28 +2165,31 @@ export default function RadarClient({
 
   return (
     <main>
-      <div className="color-band" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-      <header className="topbar">
-        <a className="brand" href="#inicio" aria-label="Mapa da Mulher Carioca - início">
-          <img className="spm-official-logo" src="/logo-prefeitura-mulheres.svg" alt="Prefeitura Rio — Políticas para Mulheres e Cuidados" width={300} height={75} />
-        </a>
-      </header>
-      <section className="intro" id="inicio">
+      <header className="intro portal-hero" id="inicio">
         <div className="intro-content">
-          <div className="eyebrow"><span>SECRETARIA DE POLÍTICAS PARA MULHERES E CUIDADOS</span><i>✦</i></div>
-          <h1>MAPA DA <span>MULHER</span> CARIOCA</h1>
+          <a className="portal-brand" href="#inicio" aria-label="Mapa da Mulher Carioca - início">
+            <img className="spm-official-logo" src="/logo-prefeitura-mulheres.svg" alt="Prefeitura Rio — Políticas para Mulheres e Cuidados" width={300} height={75} />
+          </a>
+          <h1 className="portal-title" aria-label="Mapa da Mulher Carioca">
+            <span className="portal-title-fallback"><span>MAPA DA</span><span>MULHER</span><span>CARIOCA</span></span>
+            <img className="portal-title-art" src="/identidade-2026/titulo-mapa.png" alt="" width={484} height={321} onLoad={event => {event.currentTarget.dataset.ready = "true";}} />
+          </h1>
           <p>Indicadores e informações sobre as mulheres da cidade do Rio de Janeiro, reunidos para compreender desigualdades e fortalecer as políticas públicas.</p>
-          <a className="intro-explore" href="#dados">Explorar os dados <span aria-hidden="true">↓</span></a>
+          <a className="intro-explore portal-explore" href="#dados" aria-label="Explorar os dados">
+            <span className="portal-explore-fallback">Explorar os dados <i aria-hidden="true">⌄</i></span>
+            <img className="portal-explore-art" src="/identidade-2026/explorar-dados.png" alt="" width={236} height={47} onLoad={event => {event.currentTarget.dataset.ready = "true";}} />
+          </a>
         </div>
-      </section>
+      </header>
+      <div className="portal-divider portal-divider-top" aria-hidden="true" />
       <section className="dashboard" id="dados">
         <aside className="sidebar">
-          <p>EIXOS TEMÁTICOS</p>
+          <p>Eixos Temáticos</p>
           <div className="theme-list">
             {temas.map((item, index) => (
               <button type="button" className={tema === item ? "active" : ""}
                 onClick={() => selecionarTema(item)} key={item}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
+                <span>{String(index + 1).padStart(2, "0")}.</span>
                 {tituloEixo(item)}
               </button>
             ))}
@@ -2204,11 +2207,10 @@ export default function RadarClient({
           </div>
         </aside>
         <div className="content">
-          <div className="section-title">
-            <span>{String(temas.indexOf(tema) + 1).padStart(2, "0")}.</span>
+          <div className="section-title portal-axis-title">
             <div>
               <p>MAPA DA MULHER CARIOCA</p>
-              <h2>{tituloEixo(tema)}</h2>
+              <h2>{String(temas.indexOf(tema) + 1).padStart(2, "0")}. {tituloEixo(tema)}</h2>
             </div>
           </div>
 
@@ -2407,7 +2409,8 @@ export default function RadarClient({
           </section>
         </div>
       )}
-      <footer id="sobre">
+      <div className="portal-divider portal-divider-bottom" aria-hidden="true" />
+      <footer id="sobre" className="portal-footer">
         <div><b>MAPA DA<br />MULHER CARIOCA</b></div>
         <p>Uma iniciativa da Secretaria Especial de Políticas para Mulheres e Cuidados da Prefeitura do Rio.</p>
         <div className="footer-links">
