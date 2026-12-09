@@ -518,7 +518,10 @@ function revisarCamadaEmprego(titulo: string, i: number, camada: Camada | null):
   };
   const cores = grupos[i];
   if (cores) return {
-    ...camada, media: undefined,
+    ...camada,
+    // Mantém a proporção 75:48 do trio e o centraliza na área original.
+    ...(i === 38 ? {x: camada.x + (camada.w - camada.h * 75 / 48) / 2, w: camada.h * 75 / 48} : {}),
+    media: undefined,
     svg: {
       view: `0 0 ${cores.length * 25} 48`,
       paths: cores.map((fill, posicao) => ({
