@@ -108,7 +108,6 @@ export default function SecretariaPage() {
             <div className={styles.grid}>{grupo.itens.map(item=><article key={item.nome} className={styles.addressCard}><h5>{item.nome}</h5><p><Icone nome="location_on"/><span>{item.endereco}</span></p>{item.telefones&&<div className={styles.phones}><Icone nome="call"/><div>{item.telefones.map(t=><a key={t} href={"tel:+55"+t.replace(/\D/g,"")}>{t}</a>)}</div></div>}</article>)}</div>
           </section>)}
           <section className={styles.group}><div className={styles.groupTitle}><Marcador cor="#db8158" icone="lock"/><div><h4>Abrigo Sigiloso para mulheres em risco de morte</h4><p>Local seguro e secreto para as mulheres e seus filhos. O acesso é realizado por meio dos serviços de enfrentamento à violência, com solicitação via CEAMs e NEAMs.</p></div></div></section>
-          <p className={styles.source}>Fonte: material institucional Rio+ Seguro para Mulheres e legenda do mapa da Secretaria da Mulher em 2026.</p>
         </div>
         <aside className={styles.help} aria-label="Canais de atendimento"><div><h3>Precisa de ajuda?</h3><p>Conheça os serviços e canais de atendimento da Secretaria.</p></div><div className={styles.helpActions}><a href="https://www.mulher.rio" target="_blank" rel="noopener noreferrer">mulher.rio <Icone nome="open_in_new"/></a><a href="https://wa.me/5521966593810" target="_blank" rel="noopener noreferrer"><Icone nome="chat"/> (21) 96659-3810</a></div></aside>
       </section>
