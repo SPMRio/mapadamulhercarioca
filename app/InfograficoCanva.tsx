@@ -445,4 +445,4 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
   </div>;
 }
 
-// Revisão visual de Saúde concluída; nova tentativa de publicação em 08/12/2026.
+// Revisão visual de Saúde concluída; nova tentativa de publicação em 09/12/2026.
