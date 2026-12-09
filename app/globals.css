@@ -324,9 +324,9 @@ footer{background:#410d7b}
 .radar-stacked-segment:hover,.radar-stacked-segment:focus-visible{filter:brightness(1.18);outline:2px solid #392153}
 .radar-stacked-label{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);max-width:115px;min-width:65px;text-align:center;font-size:11px;font-weight:500;line-height:1.3;color:#21375b;overflow-wrap:anywhere}
 
-/* Hero fotográfica: imagem substitui a ilustração, com fade branco à esquerda. */
+/* Estrutura e enquadramento da abertura. */
 .intro{position:relative;isolation:isolate;display:flex;align-items:center;min-height:560px;background:#fff;padding:70px 6vw 76px;overflow:hidden}
-.intro::before{content:"";position:absolute;z-index:-2;inset:0;background-image:url("/hero-mulheres.webp");background-size:cover;background-position:center 48%;background-repeat:no-repeat}
+.intro::before{content:"";position:absolute;z-index:-2;inset:0;background-size:cover;background-position:center 48%;background-repeat:no-repeat}
 .intro::after{content:"";display:block;position:absolute;z-index:-1;inset:0;right:0;top:0;width:auto;height:auto;border:0;border-radius:0;background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.97) 14%,rgba(255,255,255,.82) 26%,rgba(255,255,255,.54) 38%,rgba(255,255,255,.12) 54%,rgba(255,255,255,0) 67%);pointer-events:none}
 .intro-content{position:relative;z-index:1;max-width:700px;width:58%}
 .intro h1{max-width:690px}
@@ -550,7 +550,7 @@ strong,b{font-weight:500}
 /* Identidade visual 2026 — somente a moldura do portal.
    Não modificar componentes ou regras internas dos infográficos e gráficos. */
 .portal-hero.intro{display:flex;align-items:center;min-height:clamp(480px,50vw,683px);padding:clamp(32px,5vw,70px) 6.5vw;background:#6d2dad;color:#fff;isolation:isolate}
-.portal-hero.intro::before{background-image:url("/arte-cabecalho.png"),linear-gradient(90deg,rgba(109,45,173,.97),rgba(109,45,173,.75)),url("/hero-mulheres.webp");background-size:cover;background-position:center}
+.portal-hero.intro::before{background-image:url("/arte-cabecalho.png"),linear-gradient(90deg,rgba(109,45,173,.97),rgba(109,45,173,.75));background-size:cover;background-position:center}
 .portal-hero.intro::after{display:none}
 .portal-hero .intro-content{width:min(100%,680px);max-width:680px;display:flex;flex-direction:column;align-items:flex-start}
 .portal-brand{display:inline-flex;align-items:center;margin:0 0 16px}
