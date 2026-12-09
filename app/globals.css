@@ -199,7 +199,9 @@ footer{background:var(--navy);color:#fff;padding:36px 6vw;display:grid;grid-temp
 .radar-table-update strong{color:var(--navy)}
 
 /* Descrição oficial do indicador, abaixo do título */
-.radar-indicator-description{margin:10px 0 0;color:#60738a;font-size:14px;line-height:1.6;max-width:900px;font-weight:400}
+.radar-indicator-description{margin:12px 0 0;color:#53677d;font-size:clamp(16px,1.35vw,18px);line-height:1.6;max-width:1050px;font-weight:400;overflow-wrap:anywhere}
+.radar-indicator-description span,.radar-indicator-description strong,.radar-indicator-description b{font-weight:400}
+@media(max-width:680px){.radar-indicator-description{font-size:16px;line-height:1.6}}
 
 /* Identidade institucional do mapa — novembro/2026 */
 .brand{display:flex;align-items:center;line-height:1.1;min-width:0}
