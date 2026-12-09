@@ -495,8 +495,9 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
 function revisarCamadaEmprego(titulo: string, i: number, camada: Camada | null): Camada | null {
   if (!camada || titulo !== "EMPREGO E RENDA") return camada;
   if (i === 0 || i === 1) return null;
-  if (i === 67) return {
-    ...camada, text: camada.text?.map(t => ({...t, t: "Jornada de trabalho"})),
+  if (i === 67 && camada.text) return {
+    ...camada, x: 31, w: 239,
+    text: [{...camada.text[0], t: "Jornada de trabalho", w: 900, a: "center"}],
   };
 
   const figuraMulher = "M12 2 A4 4 0 1 1 12 10 A4 4 0 1 1 12 2 Z M8 12 Q12 10 16 12 Q18 13 19 17 L23 28 Q24 31 21 31 Q19 31 18 28 L16 22 L19 34 H16 V43 Q16 46 14 46 Q12 46 12 43 V35 H11 V43 Q11 46 9 46 Q7 46 7 43 V34 H4 L7 22 L4 30 Q3 32 1 31 Q0 30 1 27 L5 16 Q6 13 8 12 Z";
