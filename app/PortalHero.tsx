@@ -11,36 +11,20 @@ function HeroButton({href, label, direction}: {href:string;label:string;directio
   );
 }
 
-export default function PortalHero({secretaria = false}: {secretaria?:boolean}) {
+export default function PortalHero() {
   return (
     <header className="intro portal-hero" id="inicio">
       <div className="intro-content">
-        <a className="portal-brand" href={secretaria ? "/" : "#inicio"} aria-label="Mapa da Mulher Carioca - início">
+        <a className="portal-brand" href="/" aria-label="Mapa da Mulher Carioca - início">
           <img className="spm-official-logo" src="/logo-prefeitura-mulheres.svg" alt="Prefeitura Rio — Políticas para Mulheres e Cuidados" width={300} height={75} />
         </a>
-        {secretaria ? (
-          <h1 className="portal-title portal-title-secretaria" aria-label="Conheça a Secretaria">
-            <span>CONHEÇA A</span>
-            <span>SECRETARIA</span>
-          </h1>
-        ) : (
-          <h1 className="portal-title" aria-label="Mapa da Mulher Carioca">
-            <img className="portal-title-art" src="/titulo-mapa.png" alt="Mapa da Mulher Carioca" width={484} height={321} fetchPriority="high" loading="eager" />
-          </h1>
-        )}
-        <p>{secretaria ? "Políticas públicas, cuidado, proteção e oportunidades para as mulheres da cidade do Rio de Janeiro." : "Indicadores e informações sobre as mulheres da cidade do Rio de Janeiro, reunidos para compreender desigualdades e fortalecer as políticas públicas."}</p>
+        <h1 className="portal-title" aria-label="Mapa da Mulher Carioca">
+          <img className="portal-title-art" src="/titulo-mapa.png" alt="Mapa da Mulher Carioca" width={484} height={321} fetchPriority="high" loading="eager" />
+        </h1>
+        <p>Indicadores e informações sobre as mulheres da cidade do Rio de Janeiro, reunidos para compreender desigualdades e fortalecer as políticas públicas.</p>
         <div className="portal-hero-actions">
-          {secretaria ? (
-            <>
-              <HeroButton href="#equipamentos" label="Nossos equipamentos" direction="down"/>
-              <HeroButton href="/#dados" label="Explorar os dados" direction="left"/>
-            </>
-          ) : (
-            <>
-              <HeroButton href="#dados" label="Explorar os dados" direction="down"/>
-              <HeroButton href="/conheca-a-secretaria" label="Conheça a Secretaria" direction="right"/>
-            </>
-          )}
+          <HeroButton href="/#dados" label="Explorar os dados" direction="down"/>
+          <HeroButton href="/conheca-a-secretaria" label="Conheça a Secretaria" direction="right"/>
         </div>
       </div>
     </header>

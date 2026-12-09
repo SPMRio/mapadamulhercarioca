@@ -66,12 +66,12 @@ function Marcador({cor,icone}: {cor:string;icone:string}) {
 
 export default function SecretariaPage() {
   return <main className={styles.page}>
-    <PortalHero secretaria />
+    <PortalHero />
     <div className="portal-divider portal-divider-top" aria-hidden="true"/>
     <div className={styles.content}>
       <section className={styles.about} aria-labelledby="sobre-secretaria">
         <p className={styles.eyebrow}>SOBRE NÓS</p>
-        <h2 id="sobre-secretaria">Uma cidade para todas as mulheres</h2>
+        <h2 id="sobre-secretaria">Conheça a Secretaria</h2>
         {/* Texto institucional provisório, sujeito à aprovação editorial. */}
         <p>A Secretaria de Políticas para Mulheres e Cuidados da Prefeitura do Rio de Janeiro atua para promover a igualdade de gênero, a autonomia das mulheres e o acesso a direitos em todos os territórios da cidade.</p>
         <p>Por meio de uma rede de equipamentos, serviços e programas, a Secretaria busca fortalecer o enfrentamento à violência, ampliar oportunidades de formação e trabalho e valorizar o cuidado como parte fundamental das políticas públicas. O Mapa da Mulher Carioca reúne informações que ajudam a compreender as desigualdades e a orientar ações para uma cidade mais justa, acolhedora e segura para todas.</p>
