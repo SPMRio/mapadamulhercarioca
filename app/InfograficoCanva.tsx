@@ -377,24 +377,39 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
     text: camada.text?.map(t => ({...t, t: t.t.replace(/mulheres|homens/gi, i === 65 ? "Homens" : "Mulheres")})),
   };
 
-  // As três taxas de formação usam escalas independentes de 0 a 100%.
-  const coresFormacao = ["#13335a", "#eceded", "#6d2dad"];
+  const formacao = [
+    {camada: 34, nome: "Mestrado", valor: 4, cor: "#13335a"},
+    {camada: 87, nome: "Doutorado", valor: 0.9, cor: "#eceded"},
+    {camada: 62, nome: "Pós-graduação", valor: 49, cor: "#6d2dad"},
+  ];
+  if (i === 32) return {...camada, text: undefined};
+  if (i === 33 && camada.text) return {
+    ...camada, x: 230, y: 373, w: 188, h: 14,
+    text: [{...camada.text[0], t: "Formação das mulheres", c: "#13335a", s: 11, w: 700, a: "left"}],
+  };
+  const faixaFormacao = formacao.findIndex(item => item.camada === i);
+  if (faixaFormacao >= 0 && camada.text) {
+    const {nome, valor} = formacao[faixaFormacao];
+    return {
+      ...camada, x: 230, y: 391 + faixaFormacao * 32, w: 188, h: 14,
+      text: [{
+        ...camada.text[0], t: `${nome} · ${String(valor).replace(".", ",")}%`,
+        c: "#13335a", s: 11, w: 700, a: "left",
+      }],
+    };
+  }
   if (i === 88) return {
-    ...camada, media: undefined,
+    ...camada, x: 230, y: 407, w: 184, h: 72, media: undefined,
     svg: {
-      view: "0 0 100 100",
-      paths: [4, 0.9, 49].flatMap((valor, faixa) => {
-        const y = 24 + faixa * 25;
+      view: "0 0 184 72",
+      paths: formacao.flatMap(({valor, cor}, faixa) => {
+        const y = 4 + faixa * 32;
         return [
-          {d: `M7 ${y} H93`, fill: "none", stroke: "#ae6cde", weight: 9},
-          {d: `M7 ${y} h${86 * valor / 100}`, fill: "none", stroke: coresFormacao[faixa], weight: 9},
+          {d: `M0 ${y} H184`, fill: "none", stroke: "#ae6cde", weight: 8},
+          {d: `M0 ${y} h${184 * valor / 100}`, fill: "none", stroke: cor, weight: 8},
         ];
       }),
     },
-  };
-  if (i === 34 || i === 87) return {
-    ...camada,
-    text: camada.text?.map(t => ({...t, c: coresFormacao[i === 34 ? 0 : 1]})),
   };
 
   // Colunas proporcionais com base comum e percentuais acima de cada barra.
