@@ -353,20 +353,20 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
   };
 
   const formacao = [
-    {camada: 34, nome: "Mestrado", valor: 3.7, cor: "#13335a"},
-    {camada: 87, nome: "Doutorado", valor: 0.7, cor: "#eceded"},
-    {camada: 62, nome: "Pós-graduação", valor: 46.5, cor: "#6d2dad"},
+    {camada: 34, nome: "MESTRADO", valor: 3.7, cor: "#13335a"},
+    {camada: 87, nome: "DOUTORADO", valor: 0.7, cor: "#eceded"},
+    {camada: 62, nome: "PÓS-GRADUAÇÃO", valor: 46.5, cor: "#6d2dad"},
   ];
   if (i === 32) return {...camada, text: undefined};
   if (i === 33 && camada.text) return {
-    ...camada, x: 230, y: 373, w: 188, h: 14,
-    text: [{...camada.text[0], t: "Formação das mulheres", c: "#13335a", s: 11, w: 700, a: "left"}],
+    ...camada, x: 230, y: 375, w: 188, h: 14,
+    text: [{...camada.text[0], t: "FORMAÇÃO DAS MULHERES", c: "#13335a", s: 11, w: 700, a: "left"}],
   };
   const faixaFormacao = formacao.findIndex(item => item.camada === i);
   if (faixaFormacao >= 0 && camada.text) {
     const {nome, valor} = formacao[faixaFormacao];
     return {
-      ...camada, x: 230, y: 391 + faixaFormacao * 32, w: 188, h: 14,
+      ...camada, x: 230, y: 392 + faixaFormacao * 30, w: 188, h: 14,
       text: [{
         ...camada.text[0], t: `${nome} · ${String(valor).replace(".", ",")}%`,
         c: "#13335a", s: 11, w: 700, a: "left",
@@ -374,11 +374,11 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
     };
   }
   if (i === 88) return {
-    ...camada, x: 230, y: 407, w: 184, h: 72, media: undefined,
+    ...camada, x: 230, y: 407, w: 184, h: 68, media: undefined,
     svg: {
-      view: "0 0 184 72",
+      view: "0 0 184 68",
       paths: formacao.flatMap(({valor, cor}, faixa) => {
-        const y = 4 + faixa * 32;
+        const y = 4 + faixa * 30;
         return [
           {d: `M0 ${y} H184`, fill: "none", stroke: "#ae6cde", weight: 8},
           {d: `M0 ${y} h${184 * valor / 100}`, fill: "none", stroke: cor, weight: 8},
@@ -410,17 +410,6 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
     text: camada.text?.map(t => ({...t, a: "center"})),
   };
 
-  if ([8, 61, 64, 68, 69, 77, 85, 86].includes(i) && camada.text) {
-    return {
-      ...camada,
-      text: camada.text.map(t => ({
-        ...t,
-        t: t.t.replace(/^\s*\p{L}/u, letra => letra.trimStart().toLocaleUpperCase("pt-BR"))
-          .replace(/\bMULHEREs\b/g, "Mulheres")
-          .replace(/\bConcluintes por Raça\/Cor\b/g, "concluintes por raça/cor"),
-      })),
-    };
-  }
 
   if (i === 9) return {
     ...camada, media: undefined,
@@ -457,11 +446,6 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
     media: {...camada.media, w: 33, h: 35.73},
   };
   if (i === 79 || i === 80) return {...camada, y: 208};
-  if (i === 44 || i === 46 || i === 48) return {...camada, h: 43.53};
-  if (i === 49 && camada.text) return {
-    ...camada, y: 253.5,
-    text: camada.text.map(t => ({...t, h: 1, t: "0,9%\noutros\ngrupos"})),
-  };
 
   return camada;
 }
