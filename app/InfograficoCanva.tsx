@@ -251,15 +251,11 @@ function revisarCamadaCuidados(titulo: string, i: number, camada: Camada): Camad
   if (iconesOriginaisIdosas[i]) return {...camada,...iconesOriginaisIdosas[i],media:undefined};
   if (i === 23 && camada.media) return {...camada,x:113.5,y:718.5,w:48,h:40.9,media:{...camada.media,url:camada.media.url+"?v=integral-1",x:0,y:0,w:48,h:40.9}};
   if (medidoresOriginaisCuidados[i]) return {...camada,media:undefined,svg:medidoresOriginaisCuidados[i]};
-  if (i === 68 && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:t.t.replace(/\bHomens\b/g,"HOMENS")}))};
+
   if (i === 2 && camada.text?.some(t=>t.t.trim()==="Rede de enfrentamento (SPM-Rio)")) return null;
-  if (i === 46 && camada.text?.some(t=>t.t.includes("PNADC/IBGE"))) return null;
-  if (i === 15) return {...camada,y:242.67};
-  if ([47,48,49].includes(i)) return {...camada,y:camada.y-21};
-  // Reserva uma faixa inferior exclusiva para a referência, sem sobrepor as figuras.
-  if ([0,14].includes(i)) return {...camada,y:camada.y-22,x:i===0?camada.x-3:camada.x,media:camada.media?{...camada.media,url:"/infograficos-originais/cuidados-mulher-nitida.svg"}:undefined};
+  // Mantém o enquadramento original do Canva, usando a versão nítida do pictograma.
+  if ([0,14].includes(i)) return {...camada,media:camada.media?{...camada.media,url:"/infograficos-originais/cuidados-mulher-nitida.svg"}:undefined};
   if ([6,7,8].includes(i) && camada.media) return {...camada,media:{...camada.media,url:i===8?"/infograficos-originais/cuidados-homens-nitidos.svg":"/infograficos-originais/cuidados-mulher-nitida.svg"}};
-  if (i === 59 && camada.text) return {...camada,x:43.77,y:386.5,w:203.51,h:13.4,text:camada.text.map(t=>({...t,a:"left",h:1.15}))};
   return camada;
 }
 
@@ -780,7 +776,6 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
               {(arte.titulo === "MENINAS" ? [
                 ...arte.camadas,
                 {x:173.98,y:655.5,w:116.63,h:7.8,text:[{t:"Acima de 8 anos",s:6.5,c:"#6d2dad",w:400,h:1.1,a:"center" as const}]},
-                {x:35.5,y:759.3,w:476,h:8.5,text:[{t:"Fonte: ALIA 2025 | Instituto Rede Abrigo",s:5.8,c:"#6d2dad",w:400,h:1.1,a:"left" as const}]},
               ] as Camada[] : arte.titulo === "MULHERES"
                 ? [...arte.camadas, arte.camadas[59], arte.camadas[59]]
                 : arte.titulo === "CODIM"
