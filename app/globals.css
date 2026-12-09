@@ -199,9 +199,10 @@ footer{background:var(--navy);color:#fff;padding:36px 6vw;display:grid;grid-temp
 .radar-table-update strong{color:var(--navy)}
 
 /* Descrição oficial do indicador, abaixo do título */
-.radar-indicator-description{margin:12px 0 0;color:#53677d;font-size:clamp(16px,1.35vw,18px);line-height:1.6;max-width:1050px;font-weight:400;overflow-wrap:anywhere}
-.radar-indicator-description span,.radar-indicator-description strong,.radar-indicator-description b{font-weight:400}
-@media(max-width:680px){.radar-indicator-description{font-size:16px;line-height:1.6}}
+.radar-indicator .panel-head>div{flex:1 1 100%;width:100%;min-width:0}
+.radar-indicator .panel-head .radar-indicator-description{margin:12px 0 0;color:#53677d;font-size:clamp(16px,1.35vw,18px);line-height:1.6;width:100%;max-width:none;font-weight:400;letter-spacing:normal;overflow-wrap:anywhere;text-align:left}
+.radar-indicator .panel-head .radar-indicator-description span,.radar-indicator .panel-head .radar-indicator-description strong,.radar-indicator .panel-head .radar-indicator-description b{font-size:inherit;font-weight:400;letter-spacing:normal;line-height:inherit}
+@media(max-width:680px){.radar-indicator .panel-head .radar-indicator-description{font-size:16px;line-height:1.6}}
 
 /* Identidade institucional do mapa — novembro/2026 */
 .brand{display:flex;align-items:center;line-height:1.1;min-width:0}
