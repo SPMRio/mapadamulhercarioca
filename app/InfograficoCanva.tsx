@@ -365,6 +365,18 @@ function revisarCamadaSaude(titulo: string, i: number, camada: Camada): Camada {
 function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camada {
   if (titulo !== "EDUCAÇÃO") return camada;
 
+  if ([8, 61, 64, 66, 68, 69, 77, 85, 86].includes(i) && camada.text) {
+    return {
+      ...camada,
+      text: camada.text.map(t => ({
+        ...t,
+        t: t.t.replace(/^\s*\p{L}/u, letra => letra.trimStart().toLocaleUpperCase("pt-BR"))
+          .replace(/\bMULHEREs\b/g, "Mulheres")
+          .replace(/\bConcluintes por Raça\/Cor\b/g, "concluintes por raça/cor"),
+      })),
+    };
+  }
+
   if (i === 9) return {
     ...camada, media: undefined,
     svg: {
