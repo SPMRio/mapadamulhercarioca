@@ -349,67 +349,8 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
   };
   if (i === 65 || i === 66) return {
     ...camada, y: 727,
-    text: camada.text?.map(t => ({...t, t: t.t.replace(/mulheres|homens/gi, i === 65 ? "Homens" : "Mulheres")})),
+    text: camada.text?.map(t => ({...t, t: t.t.replace(/mulheres|homens/gi, i === 65 ? "HOMENS" : "MULHERES")})),
   };
-
-  const formacao = [
-    {camada: 34, nome: "MESTRADO", valor: 3.7, cor: "#13335a"},
-    {camada: 87, nome: "DOUTORADO", valor: 0.7, cor: "#eceded"},
-    {camada: 62, nome: "PÓS-GRADUAÇÃO", valor: 46.5, cor: "#6d2dad"},
-  ];
-  if (i === 32) return {...camada, text: undefined};
-  if (i === 33 && camada.text) return {
-    ...camada, x: 230, y: 375, w: 188, h: 14,
-    text: [{...camada.text[0], t: "FORMAÇÃO DAS MULHERES", c: "#13335a", s: 11, w: 700, a: "left"}],
-  };
-  const faixaFormacao = formacao.findIndex(item => item.camada === i);
-  if (faixaFormacao >= 0 && camada.text) {
-    const {nome, valor} = formacao[faixaFormacao];
-    return {
-      ...camada, x: 230, y: 392 + faixaFormacao * 30, w: 188, h: 14,
-      text: [{
-        ...camada.text[0], t: `${nome} · ${String(valor).replace(".", ",")}%`,
-        c: "#13335a", s: 11, w: 700, a: "left",
-      }],
-    };
-  }
-  if (i === 88) return {
-    ...camada, x: 230, y: 407, w: 184, h: 68, media: undefined,
-    svg: {
-      view: "0 0 184 68",
-      paths: formacao.flatMap(({valor, cor}, faixa) => {
-        const y = 4 + faixa * 30;
-        return [
-          {d: `M0 ${y} H184`, fill: "none", stroke: "#ae6cde", weight: 8},
-          {d: `M0 ${y} h${184 * valor / 100}`, fill: "none", stroke: cor, weight: 8},
-        ];
-      }),
-    },
-  };
-
-  // Colunas proporcionais com base comum e percentuais acima de cada barra.
-  const colunasRacaCor = [
-    {x: 415.57, valor: 49.2, rotulo: 71},
-    {x: 496.78, valor: 49.1, rotulo: 72},
-  ];
-  const baseColunas = 744;
-  const escalaColunas = 1.15;
-  if (i === 4) return {
-    ...camada, x: 383, y: 686, w: 145, h: 58, media: undefined,
-    svg: {
-      view: "383 686 145 58",
-      paths: colunasRacaCor.map(({x, valor}) => ({
-        d: `M${x - 12} ${baseColunas} v${-valor * escalaColunas} h24 v${valor * escalaColunas} Z`,
-        fill: "#6d2dad",
-      })),
-    },
-  };
-  const coluna = colunasRacaCor.find(({rotulo}) => rotulo === i);
-  if (coluna) return {
-    ...camada, x: coluna.x - 25, w: 50, y: baseColunas - coluna.valor * escalaColunas - 15,
-    text: camada.text?.map(t => ({...t, a: "center"})),
-  };
-
 
   if (i === 9) return {
     ...camada, media: undefined,
