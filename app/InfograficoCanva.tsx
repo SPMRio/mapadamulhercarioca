@@ -353,9 +353,9 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
   };
 
   const formacao = [
-    {camada: 34, nome: "Mestrado", valor: 4, cor: "#13335a"},
-    {camada: 87, nome: "Doutorado", valor: 0.9, cor: "#eceded"},
-    {camada: 62, nome: "Pós-graduação", valor: 49, cor: "#6d2dad"},
+    {camada: 34, nome: "Mestrado", valor: 3.7, cor: "#13335a"},
+    {camada: 87, nome: "Doutorado", valor: 0.7, cor: "#eceded"},
+    {camada: 62, nome: "Pós-graduação", valor: 46.5, cor: "#6d2dad"},
   ];
   if (i === 32) return {...camada, text: undefined};
   if (i === 33 && camada.text) return {
@@ -389,9 +389,8 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
 
   // Colunas proporcionais com base comum e percentuais acima de cada barra.
   const colunasRacaCor = [
-    {x: 406, valor: 14.1, rotulo: 73},
-    {x: 461, valor: 37.9, rotulo: 71},
-    {x: 506, valor: 47, rotulo: 72},
+    {x: 415.57, valor: 49.2, rotulo: 71},
+    {x: 496.78, valor: 49.1, rotulo: 72},
   ];
   const baseColunas = 744;
   const escalaColunas = 1.15;
