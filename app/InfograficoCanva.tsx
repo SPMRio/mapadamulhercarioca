@@ -659,6 +659,42 @@ function revisarCamadaMulheres(titulo: string, i: number, camada: Camada): Camad
   return camada;
 }
 
+function revisarCamadaCodim(titulo: string, i: number, camada: Camada): Camada {
+  if (titulo !== "CODIM") return camada;
+  if (i === 67 && camada.text) return {
+    ...camada, x: 369, y: 255, w: 160, h: 43,
+    text: camada.text.map((t, j) => ({...t, s: 18, h: 1.12, t: j === 0 ? "participantes\ninscritas" : t.t})),
+  };
+  if (i === 17 || i === 18 || i === 19) {
+    // A exportação cortava a curva no topo. Reserva margem em todos os lados.
+    return {...camada, x: camada.x + 1, y: camada.y + 1, w: camada.w - 2, h: camada.h - 2,
+      media: camada.media && {...camada.media, x: 0, y: 0, w: camada.w - 2, h: camada.h - 2,
+        url: camada.media.url + "?v=codim-2"}};
+  }
+  if ([5, 26, 32, 33, 34].includes(i) && camada.media) {
+    // Coluna de pictogramas com o mesmo centro e margem de segurança.
+    const fator = Math.min(22 / camada.w, 23 / camada.h);
+    const w = camada.w * fator, h = camada.h * fator;
+    return {...camada, x: 316.5 - w / 2, y: camada.y + (camada.h - h) / 2, w, h,
+      media: {...camada.media, x: 0, y: 0, w, h, url: camada.media.url + "?v=codim-2"}};
+  }
+  if (i === 35 && camada.media) {
+    // Marca decorativa inteira dentro do cartão lilás, sem invadir os textos.
+    return {...camada, x: 478, y: 477, w: 54, h: 61.24,
+      media: {...camada.media, x: 0, y: 0, w: 54, h: 61.24}};
+  }
+  if (i === 31) return {
+    ...camada, x: 307.4, y: 725.4, w: 21, h: 21, media: undefined,
+    // Contorno octogonal original da placa, sem a máscara circular do PDF.
+    svg: {view: "221.5 535.2 31.5 31.5", paths: [
+      {d: "M243.25 536.304688 H231.171875 L222.628906 544.847656 V556.929688 L231.171875 565.46875 H243.25 L251.792969 556.929688 V544.847656 Z", fill: "#eceded"},
+      {d: "M242.371094 538.433594 H232.050781 L224.757812 545.730469 V556.046875 L232.050781 563.34375 H242.371094 L249.664062 556.046875 V545.730469 Z", fill: "#6d2dad"},
+      {d: "M236 543 H238.4 L238 553 H236.4 Z M236 555 H238.4 V557.4 H236 Z", fill: "#eceded"},
+    ]},
+  };
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -724,7 +760,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaEmprego(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, revisarCamadaAssistencia(arte.titulo, i, revisarCamadaMulheres(arte.titulo, i, camadaBase)))))))));
+                const item = revisarCamadaEmprego(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, revisarCamadaAssistencia(arte.titulo, i, revisarCamadaCodim(arte.titulo, i, revisarCamadaMulheres(arte.titulo, i, camadaBase))))))))));
                 if (!item) return null;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
