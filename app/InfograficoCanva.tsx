@@ -108,7 +108,20 @@ function revisarCamadaViolencia(titulo: string, i: number, camada: Camada): Cama
   }
   if (titulo === "VIOLÊNCIA 3") {
     if ((i === 20 || i === 85) && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:t.t.replace(/^cartões da mulher/,"Cartões da mulher").replace(/^sala lilás/,"Sala lilás")}))};
-    if (i === 24) return {...camada,x:216.8,y:365,w:32,h:32,media:undefined,svg:{view:"0 0 34 34",paths:[{d:"M17 1 A16 16 0 1 1 17 33 A16 16 0 1 1 17 1 Z",fill:"#42b9eb"}]}};
+    if (i === 24) return {
+      ...camada, x: 216.8, y: 365, w: 32, h: 32, media: undefined,
+      svg: {
+        view: "0 0 34 34",
+        paths: [
+          { d: "M17 1 A16 16 0 1 1 17 33 A16 16 0 1 1 17 1 Z", fill: "#42b9eb" },
+          { d: "M22 12 C20 9 12 9 12 14 C12 19 22 15 22 21 C22 26 14 26 11 23 M17 7 V28", fill: "none", stroke: "#13335a", weight: 2.1 },
+        ],
+      },
+    };
+    if (i === 65 && camada.text) return {
+      ...camada, x: 412.76, w: 47.79, y: 449,
+      text: camada.text.map(t => ({...t, s: 7.1})),
+    };
     if (i === 59) return {...camada,x:183.55,w:98.58};
     if (i === 87 && camada.media) return {...camada,media:{...camada.media,url:"/infograficos-originais/MAEhiyxbeGs-1.svg?v=violencia-roxo"}};
   }
