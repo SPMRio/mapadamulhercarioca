@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "./secretaria.module.css";
+import PortalHero from "../PortalHero";
 
 export const metadata: Metadata = {
   title: "Conheça a Secretaria | Mapa da Mulher Carioca",
@@ -65,20 +66,7 @@ function Marcador({cor,icone}: {cor:string;icone:string}) {
 
 export default function SecretariaPage() {
   return <main className={styles.page}>
-    <header className={styles.hero}>
-      <div className={styles.heroInner}>
-        <nav className={styles.nav} aria-label="Navegação principal">
-          <Link href="/" aria-label="Mapa da Mulher Carioca - início"><img src="/logo-prefeitura-mulheres.svg" width={300} height={75} alt="Prefeitura Rio — Políticas para Mulheres e Cuidados" /></Link>
-          <Link className={styles.back} href="/#dados"><Icone nome="arrow_back"/> Explorar os dados</Link>
-        </nav>
-        <div className={styles.heroText}>
-          <p className={styles.eyebrow}>MAPA DA MULHER CARIOCA</p>
-          <h1>Conheça a <span>Secretaria</span></h1>
-          <p>Políticas públicas, cuidado, proteção e oportunidades para as mulheres da cidade do Rio de Janeiro.</p>
-          <a className={styles.primary} href="#equipamentos">Nossos equipamentos <Icone nome="arrow_downward"/></a>
-        </div>
-      </div>
-    </header>
+    <PortalHero secretaria />
     <div className="portal-divider portal-divider-top" aria-hidden="true"/>
     <div className={styles.content}>
       <section className={styles.about} aria-labelledby="sobre-secretaria">

@@ -1,6 +1,7 @@
 "use client";
 
 import InfograficoCanva from "./InfograficoCanva";
+import PortalHero from "./PortalHero";
 import { TEXTOS_REVISAO } from "./textos-revisao-cards";
 import { TABELAS_CULTURA_REVISAO } from "./tabelas-cultura-revisao";
 import { regioes } from "./regioes-administrativas";
@@ -3061,27 +3062,7 @@ export default function RadarClient({
 
   return (
     <main>
-      <header className="intro portal-hero" id="inicio">
-        <div className="intro-content">
-          <a className="portal-brand" href="#inicio" aria-label="Mapa da Mulher Carioca - início">
-            <img className="spm-official-logo" src="/logo-prefeitura-mulheres.svg" alt="Prefeitura Rio — Políticas para Mulheres e Cuidados" width={300} height={75} />
-          </a>
-          <h1 className="portal-title" aria-label="Mapa da Mulher Carioca">
-            <img className="portal-title-art" src="/titulo-mapa.png" alt="Mapa da Mulher Carioca" width={484} height={321} fetchPriority="high" loading="eager" />
-          </h1>
-          <p>Indicadores e informações sobre as mulheres da cidade do Rio de Janeiro, reunidos para compreender desigualdades e fortalecer as políticas públicas.</p>
-          <div className="portal-hero-actions">
-            <a className="portal-hero-button" href="#dados">
-              <span>Explorar os dados</span>
-              <span className="portal-hero-button-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 9 7 7 7-7" /></svg></span>
-            </a>
-            <a className="portal-hero-button" href="/conheca-a-secretaria">
-              <span>Conheça a Secretaria</span>
-              <span className="portal-hero-button-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7" /></svg></span>
-            </a>
-          </div>
-        </div>
-      </header>
+      <PortalHero />
       <div className="portal-divider portal-divider-top" aria-hidden="true" />
       <section className="dashboard" id="dados">
         <aside className="sidebar">

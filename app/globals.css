@@ -925,3 +925,8 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 .portal-hero .portal-hero-button:focus-visible{outline:3px solid #fad049;outline-offset:5px}
 @media(max-width:560px){.portal-hero .portal-hero-actions{margin-top:20px;gap:10px}.portal-hero .portal-hero-button{font-size:17px;width:248px}}
 @media print{.portal-hero-actions{display:none!important}}
+
+/* O título institucional ocupa exatamente o mesmo espaço da arte do Mapa. */
+.portal-hero .portal-title-secretaria{display:flex;flex-direction:column;justify-content:center;container-type:inline-size;overflow:visible}
+.portal-hero .portal-title-secretaria>span{display:block;font-family:"Cera Pro",Arial,sans-serif;font-size:clamp(32px,5vw,65px);font-size:14.1cqw;font-weight:900;line-height:1.03;letter-spacing:-.035em;white-space:nowrap}
+.portal-hero .portal-title-secretaria>span:last-child{color:#42b9eb}
