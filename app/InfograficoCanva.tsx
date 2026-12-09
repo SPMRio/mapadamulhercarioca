@@ -349,6 +349,53 @@ function revisarCamadaSaude(titulo: string, i: number, camada: Camada): Camada {
   return camada;
 }
 
+function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camada {
+  if (titulo !== "EDUCAÇÃO") return camada;
+
+  if (i === 9) return {
+    ...camada, media: undefined,
+    svg: {
+      view: "0 0 32 32",
+      paths: [
+        { d: "M4 2 H24 Q26 2 26 4 V28 Q26 30 24 30 H4 Q2 30 2 28 V4 Q2 2 4 2 Z", fill: "#6d2dad" },
+        { d: "M6 7 H22 M6 13 H19 M6 19 H14 M6 25 H11", fill: "none", stroke: "#eceded", weight: 1 },
+        { d: "M11 26 L12.8 20.8 L27.2 6.4 L31 10.2 L16.6 24.6 Z", fill: "#6d2dad", stroke: "#eceded", weight: 1 },
+      ],
+    },
+  };
+
+  if (i === 51) return {
+    ...camada, media: undefined,
+    svg: {
+      view: "0 0 52 112",
+      paths: [
+        { d: "M26 5 A12 12 0 1 1 26 29 A12 12 0 1 1 26 5 Z M16 10 C17 1 7 0 6 8 C5 11 6 15 3 18 C10 19 15 16 16 10 Z M36 10 C35 1 45 0 46 8 C47 11 46 15 49 18 C42 19 37 16 36 10 Z", fill: "#6d2dad" },
+        { d: "M20 32 Q26 31 32 32 Q40 33 43 42 L51 62 Q53 68 48 70 Q44 71 42 66 L36 49 L43 83 H35 V105 Q35 111 30 111 Q26 111 26 105 V85 H25 V105 Q25 111 20 111 Q15 111 15 105 V83 H9 L16 49 L10 66 Q8 71 4 70 Q0 68 1 62 L9 42 Q12 33 20 32 Z", fill: "#6d2dad" },
+      ],
+    },
+  };
+
+  if (i === 84 && camada.text) return {
+    ...camada, y: 152,
+    text: camada.text.map(t => ({
+      ...t, s: 10.2, h: 1.1,
+      t: "GETs são escolas municipais integrais com foco em tecnologia e aprendizagem prática (STEAM).",
+    })),
+  };
+  if (i === 18 && camada.media) return {
+    ...camada, x: 426.6, y: 202, w: 33, h: 35.73,
+    media: {...camada.media, w: 33, h: 35.73},
+  };
+  if (i === 79 || i === 80) return {...camada, y: 208};
+  if (i === 44 || i === 46 || i === 48) return {...camada, h: 43.53};
+  if (i === 49 && camada.text) return {
+    ...camada, y: 253.5,
+    text: camada.text.map(t => ({...t, h: 1, t: "0,9%\noutros\ngrupos"})),
+  };
+
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -411,7 +458,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaCuidados(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase)))));
+                const item = revisarCamadaEducacao(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase))))));
                 if (!item) return null;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
