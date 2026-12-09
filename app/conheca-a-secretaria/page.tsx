@@ -57,10 +57,23 @@ function Icone({nome}: {nome:string}) {
   return <span className="material-symbols-rounded" aria-hidden="true">{nome}</span>;
 }
 
+// Símbolos vetoriais baseados nas ilustrações do mapa original e na legenda do Canva.
+const simbolos: Record<string,string> = {
+  "home": "M20,15.9L11.7,23.4L11.7,33.4L16.7,33.4L16.7,29.3L17.5,28.4L22.5,28.4L23.3,29.3L23.3,33.4L27.5,33.4L27.5,22.6L25.8,21.7ZM14.2,13.4L11.7,13.4L11.7,15.9L12.5,15.9L14.2,14.2ZM30.8,22.6L30.8,21.7L20,11.7L16.7,15L15.8,15L9.2,21.7L8.3,21.7L9.2,22.6L11.7,20.1L12.5,20.1L19.2,13.4L20,13.4L21.7,15L22.5,15L29.2,21.7Z",
+  "lock": "M18.4,21.4L20.8,21.4L22.4,23.1L22.4,24.7L20,28L18.4,28L16.8,24.7L16.8,23.1ZM15.2,13.2L17.6,10.7L20,9.9L21.6,10.7L24,13.2L24,15.6L23.2,16.5L16,16.5L15.2,15.6ZM16.8,9.1L14.4,11.5L13.6,13.2L13.6,16.5L11.2,18.1L11.2,31.3L12.8,32.9L26.4,32.9L28,31.3L28,18.9L27.2,17.3L25.6,16.5L25.6,14L24.8,13.2L24.8,11.5L22.4,9.1Z",
+  "psychiatry": "M30,25.5L23.3,32.1L23.3,35.4L28.3,30.5ZM10,25.5L10.8,29.6L16.7,35.4L16.7,32.1ZM12.5,12.4L12.5,21.4L13.3,23.1L19.2,28L19.2,36.2L20.8,36.2L20.8,28L26.7,23.1L26.7,21.4L27.5,20.6L27.5,12.4L25.8,12.4L22.5,14L20,16.5L19.2,16.5L17.5,14Z",
+  "woman": "M11.2,23.9L11.2,26.4L10.4,27.2L10.4,31.3L9.6,32.1L12,32.1L12,30.5L12.8,29.6L12.8,26.4L13.6,25.5L15.2,26.4L15.2,30.5L14.4,32.1L25.6,32.1L24.8,31.3L24.8,27.2L24,26.4L24.8,25.5L25.6,25.5L27.2,27.2L27.2,30.5L28,32.1L30.4,32.1L29.6,31.3L28.8,23.9L26.4,21.4L12.8,21.4ZM15.2,14.8L16,14L16.8,14.8L16,15.6ZM19.2,14L20,13.2L22.4,13.2L23.2,14L22.4,14.8L20,14.8ZM16.8,13.2L17.6,12.4L18.4,13.2L17.6,14ZM16,11.5L16,14L14.4,15.6L14.4,17.3L16,16.5L18.4,18.9L21.6,18.9L24,16.5L24.8,18.1L25.6,17.3L24,14L24,12.4L23.2,10.7L19.2,10.7L18.4,9.9Z",
+  "handshake": "M12.5,20.6L12.5,23.9L15,24.7L16.7,26.4L20.8,26.4L21.7,25.5L24.2,25.5L25.8,24.7L25,24.7L20,19.8L18.3,19.8L15,21.4ZM29.2,16.5L29.2,24.7L34.2,24.7L34.2,16.5ZM5,16.5L5,24.7L10,24.7L10,16.5ZM12.5,18.1L13.3,18.9L15.8,18.9L18.3,17.3L20,17.3L25,22.2L26.7,23.1L26.7,16.5L24.2,16.5L21.7,14.8L17.5,14.8L14.2,16.5Z",
+  "volunteer_activism": "M30.8,13.8L30,14.6L30.8,16.4L30.8,19.8L30,20.7L29.2,19.8L28.3,21.5L24.2,25.8L23.3,27.6L23.3,32.7L27.5,32.7L28.3,31.9L28.3,30.2L30,26.7L32.5,23.3L32.5,17.2ZM15.8,14.6L15.8,17.2L20.8,22.4L21.7,22.4L23.3,20.7L25.8,18.1L26.7,16.4L25.8,13.8L23.3,13.8L22.5,14.6L16.7,13.8ZM10.8,13.8L10.8,15.5L10,16.4L10,19L14.2,23.3L16.7,28.4L16.7,31L17.5,32.7L19.2,32.7L19.2,27.6L14.2,22.4L13.3,20.7L11.7,20.7L10.8,19.8L11.7,18.1L11.7,13.8Z",
+  "favorite": "M20 21.8C18 19.6 13.3 16.5 13.3 13.5C13.3 10.2 17.4 9.5 20 13C22.6 9.5 26.7 10.2 26.7 13.5C26.7 16.5 22 19.6 20 21.8ZM7.5 25H11L15 23H20.5Q23 23 23 25Q23 27 20.5 27H17.5V28.5H22L29 24.8Q31.4 23.7 32 25.5L24.2 32.4Q22.5 34 19 33.5L11 31H7.5Z"
+};
+
 function Marcador({cor,icone}: {cor:string;icone:string}) {
   return <span className={styles.pin} aria-hidden="true">
-    <svg viewBox="0 0 40 52" width="40" height="52" focusable="false"><path d="M20 1C9.5 1 1 9.5 1 20c0 10 19 31 19 31s19-21 19-31C39 9.5 30.5 1 20 1Z" fill={cor}/></svg>
-    <Icone nome={icone}/>
+    <svg viewBox="0 0 40 56" width="40" height="56" focusable="false">
+      <path d="M20 0C8.95 0 0 8.95 0 20C0 34 20 56 20 56S40 34 40 20C40 8.95 31.05 0 20 0Z" fill={cor}/>
+      <path d={simbolos[icone]} fill="#ffffff" fillRule="evenodd"/>
+    </svg>
   </span>;
 }
 
@@ -72,9 +85,9 @@ export default function SecretariaPage() {
       <section className={styles.about} aria-labelledby="sobre-secretaria">
         <p className={styles.eyebrow}>SOBRE NÓS</p>
         <h2 id="sobre-secretaria">Conheça a Secretaria</h2>
-        {/* Texto institucional provisório, sujeito à aprovação editorial. */}
-        <p>A Secretaria de Políticas para Mulheres e Cuidados da Prefeitura do Rio de Janeiro atua para promover a igualdade de gênero, a autonomia das mulheres e o acesso a direitos em todos os territórios da cidade.</p>
-        <p>Por meio de uma rede de equipamentos, serviços e programas, a Secretaria busca fortalecer o enfrentamento à violência, ampliar oportunidades de formação e trabalho e valorizar o cuidado como parte fundamental das políticas públicas. O Mapa da Mulher Carioca reúne informações que ajudam a compreender as desigualdades e a orientar ações para uma cidade mais justa, acolhedora e segura para todas.</p>
+        <p>A <strong>Secretaria de Políticas para Mulheres e Cuidado (SPM-Rio)</strong> formula e coordena as políticas públicas para mulheres no Município do Rio de Janeiro. Atua em três frentes: enfrentamento às violências, promoção da autonomia econômica e política pública de cuidados.</p>
+        <p>Criada em 2013, a Secretaria ampliou de forma expressiva sua presença no território desde 2021. Hoje, conta com 23 equipamentos, entre eles Casas da Mulher Carioca, Núcleos Especializados de Atendimento à Mulher, Salas da Mulher Cidadã, Núcleos de Atendimento Psicoterapêutico e Centros Especializados de Atendimento à Mulher. No mesmo período, implementou mais de 30 políticas públicas, como o Cartão Mulher Carioca, o Cartão Move Mulher e o Cartão Órfãos do Feminicídio. Em 2025, incorporou formalmente a agenda do cuidado, o que levou ao seu nome atual.<br/>A atuação da secretaria recebeu reconhecimento nacional e internacional e beneficiou mais de 1 milhão de mulheres nos últimos cinco anos.</p>
+        <p>O Mapa da Mulher Carioca Digital faz parte dessa estratégia. Ele reúne dados sobre a vida das mulheres na cidade para dar transparência e orientar políticas públicas baseadas em evidências.</p>
         <div className={styles.pillars}>
           {[["volunteer_activism","Proteção e direitos","Atendimento e acolhimento às mulheres."],["work","Autonomia econômica","Formação, trabalho e oportunidades."],["diversity_3","Igualdade e cuidados","Políticas públicas em diferentes territórios."]].map(([icone,titulo,descricao])=><article key={titulo}><Icone nome={icone}/><h3>{titulo}</h3><p>{descricao}</p></article>)}
         </div>
