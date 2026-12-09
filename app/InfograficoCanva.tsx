@@ -584,6 +584,38 @@ function revisarCamadaEmprego(titulo: string, i: number, camada: Camada | null):
   return camada;
 }
 
+function revisarCamadaAssistencia(titulo: string, i: number, camada: Camada): Camada {
+  if (titulo !== "ASSISTÊNCIA SOCIAL") return camada;
+  const circulo = "M20 1 A19 19 0 1 1 20 39 A19 19 0 1 1 20 1 Z";
+  if (i === 57) return {
+    ...camada, media: undefined,
+    svg: {
+      view: "0 0 40 40",
+      paths: [
+        {d: circulo, fill: "#6d2dad"},
+        {d: "M26 13 C23 9 14 10 14 15 C14 21 26 18 26 24 C26 30 16 31 13 26 M20 7 V33", fill: "none", stroke: "#eceded", weight: 2.4},
+      ],
+    },
+  };
+  if (i === 24 || i === 25) {
+    const proporcao = i === 24 ? 0.832 : 0.684;
+    const angulo = proporcao * 2 * Math.PI;
+    const x = 20 + 19 * Math.sin(angulo);
+    const y = 20 - 19 * Math.cos(angulo);
+    return {
+      ...camada, media: undefined,
+      svg: {
+        view: "0 0 40 40",
+        paths: [
+          {d: circulo, fill: "#fad049"},
+          {d: `M20 20 L20 1 A19 19 0 1 1 ${x} ${y} Z`, fill: "#6d2dad"},
+        ],
+      },
+    };
+  }
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -647,7 +679,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaEmprego(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase)))))));
+                const item = revisarCamadaEmprego(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, revisarCamadaAssistencia(arte.titulo, i, camadaBase))))))));
                 if (!item) return null;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
