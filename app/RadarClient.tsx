@@ -3070,9 +3070,14 @@ export default function RadarClient({
             <img className="portal-title-art" src="/titulo-mapa.png" alt="Mapa da Mulher Carioca" width={484} height={321} fetchPriority="high" loading="eager" />
           </h1>
           <p>Indicadores e informações sobre as mulheres da cidade do Rio de Janeiro, reunidos para compreender desigualdades e fortalecer as políticas públicas.</p>
-          <a className="intro-explore portal-explore" href="#dados" aria-label="Explorar os dados">
-            <img className="portal-explore-art" src="/explorar-dados.png" alt="" width={236} height={47} loading="eager" />
-          </a>
+          <div className="portal-hero-actions">
+            <a className="intro-explore portal-explore" href="#dados" aria-label="Explorar os dados">
+              <img className="portal-explore-art" src="/explorar-dados.png" alt="" width={236} height={47} loading="eager" />
+            </a>
+            <a className="portal-secretaria-button" href="/conheca-a-secretaria">
+              Conheça a Secretaria <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
         </div>
       </header>
       <div className="portal-divider portal-divider-top" aria-hidden="true" />
