@@ -492,6 +492,94 @@ function revisarCamadaEducacao(titulo: string, i: number, camada: Camada): Camad
   return camada;
 }
 
+function revisarCamadaEmprego(titulo: string, i: number, camada: Camada | null): Camada | null {
+  if (!camada || titulo !== "EMPREGO E RENDA") return camada;
+  if (i === 0 || i === 1) return null;
+  if (i === 67) return {
+    ...camada, text: camada.text?.map(t => ({...t, t: "Jornada de trabalho"})),
+  };
+
+  const figuraMulher = "M12 2 A4 4 0 1 1 12 10 A4 4 0 1 1 12 2 Z M8 12 Q12 10 16 12 Q18 13 19 17 L23 28 Q24 31 21 31 Q19 31 18 28 L16 22 L19 34 H16 V43 Q16 46 14 46 Q12 46 12 43 V35 H11 V43 Q11 46 9 46 Q7 46 7 43 V34 H4 L7 22 L4 30 Q3 32 1 31 Q0 30 1 27 L5 16 Q6 13 8 12 Z";
+  const figuraHomem = "M12 2 A4 4 0 1 1 12 10 A4 4 0 1 1 12 2 Z M7 12 H17 Q22 12 22 18 V28 Q22 31 19 31 H18 V43 Q18 46 15 46 Q12 46 12 43 V31 H11 V43 Q11 46 8 46 Q5 46 5 43 V31 H4 Q2 31 2 28 V18 Q2 12 7 12 Z";
+  if (i === 3 || i === 5 || i === 6) return {
+    ...camada, media: undefined,
+    svg: {
+      view: "0 0 24 48",
+      paths: [{d: i === 5 ? figuraHomem : figuraMulher, fill: i === 5 ? "#42b9eb" : "#eceded"}],
+    },
+  };
+
+  const grupos: Record<number, string[]> = {
+    14: ["#c488f4", "#c488f4", "#eceded"],
+    38: ["#6d2dad", "#c488f4", "#c488f4"],
+    45: ["#c488f4", "#c488f4", "#c488f4"],
+    46: ["#6d2dad", "#6d2dad", "#6d2dad", "#6d2dad"],
+  };
+  const cores = grupos[i];
+  if (cores) return {
+    ...camada, media: undefined,
+    svg: {
+      view: `0 0 ${cores.length * 25} 48`,
+      paths: cores.map((fill, posicao) => ({
+        d: figuraMulher, fill, transform: `translate(${posicao * 25} 0)`,
+      })),
+    },
+  };
+
+  const escolaridade = [
+    {rotulo: 15, valor: 53.2, y: 323},
+    {rotulo: 18, valor: 35, y: 366},
+    {rotulo: 16, valor: 8.4, y: 409},
+    {rotulo: 17, valor: 3.4, y: 452},
+  ];
+  if (i === 13) return {
+    ...camada, x: 32, y: 323, w: 110, h: 145, media: undefined,
+    svg: {
+      view: "32 323 110 145",
+      paths: escolaridade.map(({valor, y}) => ({
+        d: `M32 ${y} h${valor * 2} v16 h${-valor * 2} Z`, fill: "#c488f4",
+      })),
+    },
+  };
+  const nivel = escolaridade.find(({rotulo}) => rotulo === i);
+  if (nivel) {
+    const x = 40 + nivel.valor * 2;
+    return {...camada, x, w: 270 - x, y: nivel.y - 5};
+  }
+
+  if (i === 23) return {
+    ...camada, x: 110, y: 610, w: 76, h: 38, media: undefined,
+    svg: {
+      view: "0 0 76 38",
+      paths: [71.61, 62.58].flatMap((valor, posicao) => {
+        const x = 19 + posicao * 38;
+        const angulo = valor / 100 * 2 * Math.PI;
+        return [
+          {d: `M${x} 4 a15 15 0 1 1 0 30 a15 15 0 1 1 0 -30`, fill: "none", stroke: "#eceded", weight: 5},
+          {d: `M${x} 4 A15 15 0 1 1 ${x + 15 * Math.sin(angulo)} ${19 - 15 * Math.cos(angulo)}`, fill: "none", stroke: "#6d2dad", weight: 5},
+        ];
+      }),
+    },
+  };
+
+  if (i === 24 || i === 34) {
+    const servicos = i === 24;
+    const valores = servicos ? [77.15, 59.39] : [30.5, 24.7];
+    return {
+      ...camada, media: undefined,
+      svg: {
+        view: "0 0 76 82",
+        paths: valores.map((valor, posicao) => {
+          const x = (servicos ? 0 : 4) + posicao * (servicos ? 46 : 36);
+          const altura = valor * (servicos ? 1.04 : 2.3);
+          return {d: `M${x} 82 v${-altura} h30 v${altura} Z`, fill: servicos ? (posicao ? "#54208a" : "#6d2dad") : (posicao ? "#c488f4" : "#6d2dad")};
+        }),
+      },
+    };
+  }
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -524,7 +612,8 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
   return <div className={estilos.galeria}>
     <h3 className={estilos.titulo}>Infográfico | {titulo}</h3>
     {artes.map((arte, pagina) => {
-      const paineis = paineisDaPagina(arte.titulo, arte.w, arte.h);
+      const todosPaineis = paineisDaPagina(arte.titulo, arte.w, arte.h);
+      const paineis = arte.titulo === "EMPREGO E RENDA" ? todosPaineis.slice(1) : todosPaineis;
       if (!paineis.length) return null;
       // Uma única escala mantém o encaixe original dos quadros no desktop.
       const x = Math.min(...paineis.map(p => p.x));
@@ -554,7 +643,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase))))));
+                const item = revisarCamadaEmprego(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, camadaBase)))))));
                 if (!item) return null;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
