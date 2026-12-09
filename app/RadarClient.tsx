@@ -3071,11 +3071,13 @@ export default function RadarClient({
           </h1>
           <p>Indicadores e informações sobre as mulheres da cidade do Rio de Janeiro, reunidos para compreender desigualdades e fortalecer as políticas públicas.</p>
           <div className="portal-hero-actions">
-            <a className="intro-explore portal-explore" href="#dados" aria-label="Explorar os dados">
-              <img className="portal-explore-art" src="/explorar-dados.png" alt="" width={236} height={47} loading="eager" />
+            <a className="portal-hero-button" href="#dados">
+              <span>Explorar os dados</span>
+              <span className="portal-hero-button-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 9 7 7 7-7" /></svg></span>
             </a>
-            <a className="portal-secretaria-button" href="/conheca-a-secretaria">
-              Conheça a Secretaria <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            <a className="portal-hero-button" href="/conheca-a-secretaria">
+              <span>Conheça a Secretaria</span>
+              <span className="portal-hero-button-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7" /></svg></span>
             </a>
           </div>
         </div>

@@ -916,12 +916,12 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 /* Alinhamento dos textos editoriais nos cards. */
 .radar-editorial-paragraphs p,.radar-world-card .radar-editorial-paragraphs p{text-align:justify;text-align-last:start;hyphens:auto;}
 
-/* Navegação institucional ao lado do botão original de dados. */
-.portal-hero .portal-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px 20px;margin-top:34px;width:max-content;max-width:100%}
-.portal-hero .portal-hero-actions .portal-explore{margin-top:0}
-.portal-hero .portal-secretaria-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:47px;padding:7px 14px 7px 18px;background:#42b9eb;color:#410d7b;font-family:"Cera Pro",Arial,sans-serif;font-size:16px;font-weight:500;line-height:1.15;border-radius:999px;white-space:nowrap}
-.portal-hero .portal-secretaria-button>.material-symbols-rounded{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#6d2dad;color:#42b9eb;font-size:23px}
-.portal-hero .portal-secretaria-button:hover{filter:brightness(1.08)}
-.portal-hero .portal-secretaria-button:focus-visible{outline:3px solid #fad049;outline-offset:5px}
-@media(max-width:560px){.portal-hero .portal-hero-actions{margin-top:20px;gap:10px;align-items:flex-start}.portal-hero .portal-secretaria-button{min-height:44px;font-size:15px}}
+/* Botões institucionais com a mesma geometria e tipografia. */
+.portal-hero .portal-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px 20px;margin-top:34px;max-width:100%}
+.portal-hero .portal-hero-button{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:248px;max-width:100%;min-height:47px;padding:6px 11px 6px 14px;box-sizing:border-box;background:#42b9eb;color:#6d2dad;border-radius:999px;font-family:"Cera Pro",Arial,sans-serif;font-size:18px;font-weight:500;line-height:1.12;white-space:nowrap}
+.portal-hero .portal-hero-button>span:first-child{flex:1;min-width:0;text-align:center}
+.portal-hero .portal-hero-button-icon{display:grid;place-items:center;width:35px;height:35px;flex:0 0 35px;border-radius:50%;background:#6d2dad;color:#42b9eb}
+.portal-hero .portal-hero-button:hover{filter:brightness(1.06)}
+.portal-hero .portal-hero-button:focus-visible{outline:3px solid #fad049;outline-offset:5px}
+@media(max-width:560px){.portal-hero .portal-hero-actions{margin-top:20px;gap:10px}.portal-hero .portal-hero-button{font-size:17px;width:248px}}
 @media print{.portal-hero-actions{display:none!important}}
