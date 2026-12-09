@@ -277,17 +277,7 @@ function revisarCamadaSeguranca(titulo: string, i: number, camada: Camada): Cama
 // Ajustes locais de alinhamento no eixo Meninas, mantendo os grupos e dados.
 function revisarCamadaMeninas(titulo: string, i: number, camada: Camada): Camada {
   if (titulo !== "MENINAS") return camada;
-  const centroTexto = (x: number, w: number) => ({
-    ...camada, x, w, text: camada.text?.map(t=>({...t,a:"center" as const}))
-  });
-  // Primeira coluna: centro entre a borda do quadro e o divisor.
-  if (i === 15 || i === 69) return centroTexto(30.4,154.75);
-  // Mantém percentuais e respectivas categorias juntos, centralizando o grupo.
-  if ([8,9,10,70,71,72,73,74,75].includes(i)) return {...camada,x:camada.x+11.5};
-  if ([11,12,14,16,24,76].includes(i)) return {...camada,x:camada.x-3.3};
-  // Terceira coluna: todos os textos e números no mesmo eixo central.
-  if ([89,97,98,99,100].includes(i)) return centroTexto(372.43,150);
-  if (i === 44 && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:"Meninas em acolhimento institucional"}))};
+  // Mantém a posição e a capitalização seletiva das camadas do Canva MMC26.
   // Recupera a menina a partir da imagem colorida original, sem o recorte da cabeça.
   if (i === 64 && camada.media) return {...camada,media:{...camada.media,url:"/infograficos-originais/06-64-integral.svg?v=transparente-2"}};
   // Capelo: acrescenta a copa inferior ao topo e pingente originais.
