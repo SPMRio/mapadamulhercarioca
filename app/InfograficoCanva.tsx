@@ -616,6 +616,49 @@ function revisarCamadaAssistencia(titulo: string, i: number, camada: Camada): Ca
   return camada;
 }
 
+function revisarCamadaMulheres(titulo: string, i: number, camada: Camada): Camada {
+  if (titulo !== "MULHERES") return camada;
+  if (i === 1 && camada.media) return {...camada, x: 164, w: 81.5, media: {...camada.media, w: 81.5}};
+  if (i === 12 || i === 13 || i === 15) return {...camada, w: 195};
+  if (i === 14 && camada.media) return {
+    ...camada, x: 473, y: 133, w: 64, h: 84,
+    media: {...camada.media, w: 64, h: 84},
+  };
+  if (i === 59 || i === 78 || i === 79) {
+    const bloco = i === 59 ? 0 : i === 78 ? 1 : 2;
+    const [inicio, fim] = [[0, 3], [3, 5], [5, 8]][bloco];
+    return {
+      ...camada, x: 291, y: [99, 148, 204][bloco], w: 171, h: [34, 40, 46][bloco],
+      text: camada.text?.slice(inicio, fim).map((t, indice) => ({
+        ...t, s: 9.6, h: 1.12,
+        t: indice === fim - inicio - 1 ? t.t.trimEnd() : t.t,
+      })),
+    };
+  }
+  if ((i === 75 || i === 77) && camada.text) return {
+    ...camada, x: i === 75 ? 42 : 159, y: 425, w: i === 75 ? 96 : 108,
+    text: camada.text.map((t, indice) => ({
+      ...t, s: 9.3, h: 1.13, t: indice === 1 ? "\nde violência em 2025" : t.t,
+    })),
+  };
+  if (i === 24) return {
+    ...camada, media: undefined,
+    svg: {
+      view: "0 0 108 108",
+      paths: [
+        {d: "M72 9 A36 36 0 1 1 72 81 A36 36 0 1 1 72 9 Z", fill: "#42b9eb"},
+        {d: "M40 32 H104 M37 46 H107 M41 61 H103 M72 10 C53 27 53 62 72 80 C91 62 91 27 72 10 Z", fill: "none", stroke: "#eceded", weight: 2},
+        {d: "M26 23 C18 23 14 29 14 37 V45 H38 V37 C38 29 34 23 26 23 Z M20 47 H32 Q41 48 42 58 L47 74 H38 L35 65 L38 84 H34 V101 H27 V85 H25 V101 H18 V84 H13 L17 64 L12 76 H5 L10 56 Q13 48 20 47 Z", fill: "#6d2dad"},
+        {d: "M26 28 C24 32 21 34 19 34 V37 A7 7 0 0 0 33 37 V33 C30 32 28 31 26 28 Z", fill: "#eceded"},
+        {d: "M50 75 H65 Q69 75 69 79 V98 Q69 102 65 102 H50 Q46 102 46 98 V79 Q46 75 50 75 Z", fill: "#6d2dad"},
+        {d: "M54 75 V71 H61 V75", fill: "none", stroke: "#6d2dad", weight: 2.5},
+        {d: "M51 82 V95 M64 82 V95", fill: "none", stroke: "#c488f4", weight: 2},
+      ],
+    },
+  };
+  return camada;
+}
+
 function TextoDaArte({ texto }: { texto: Texto[] }) {
   const temFonte = texto.some(t => /\bfontes?\s*:/i.test(t.t));
   return <div className={estilos.texto} style={{ textAlign: texto[0].a }}>
@@ -670,7 +713,9 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 ...arte.camadas,
                 {x:173.98,y:655.5,w:116.63,h:7.8,text:[{t:"Acima de 8 anos",s:6.5,c:"#6d2dad",w:400,h:1.1,a:"center" as const}]},
                 {x:35.5,y:759.3,w:476,h:8.5,text:[{t:"Fonte: ALIA 2025 | Instituto Rede Abrigo",s:5.8,c:"#6d2dad",w:400,h:1.1,a:"left" as const}]},
-              ] as Camada[] : arte.camadas).map((camada, i) => {
+              ] as Camada[] : arte.titulo === "MULHERES"
+                ? [...arte.camadas, arte.camadas[59], arte.camadas[59]]
+                : arte.camadas).map((camada, i) => {
                 // A moldura lilás final tinha 170,29 unidades e ultrapassava o
                 // limite da página, cortando os cantos inferiores. Encerra
                 // a moldura após o conteúdo, com a mesma margem interna.
@@ -679,7 +724,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaEmprego(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, revisarCamadaAssistencia(arte.titulo, i, camadaBase))))))));
+                const item = revisarCamadaEmprego(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, revisarCamadaAssistencia(arte.titulo, i, revisarCamadaMulheres(arte.titulo, i, camadaBase)))))))));
                 if (!item) return null;
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
