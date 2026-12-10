@@ -287,6 +287,24 @@ function medidorSaude(camada: Camada, percentual: number): Camada {
   ]}};
 }
 const fontesRevisao: Record<string, [string,string][]> = {
+  "VIOLÊNCIA 1": [
+    ["Lesão corporal, sequestro ou cárcere e ameaças","Instituto de Segurança Pública do Estado do Rio de Janeiro (ISP), 2024."],
+    ["Assédio sexual","Instituto de Segurança Pública do Estado do Rio de Janeiro (ISP), 2024."],
+    ["Importunação sexual","Instituto de Segurança Pública do Estado do Rio de Janeiro (ISP), 2024."],
+    ["Estupro e divulgação de cena de estupro/pornografia","Instituto de Segurança Pública (ISP), 2024."],
+  ],
+  "VIOLÊNCIA 2": [
+    ["Notificações de violência","Sistema de Informação de Agravos de Notificação – SINAN, 2025."],
+    ["Tentativa de feminicídio","ISP – Observatório do Feminicídio."],
+    ["Feminicídio","ISP – Observatório do Feminicídio."],
+  ],
+  "VIOLÊNCIA 3": [
+    ["Rede de enfrentamento","Secretaria de Políticas para Mulheres e Cuidados (SPM-Rio), 2025."],
+    ["Cartões da mulher","Secretaria de Políticas para Mulheres e Cuidados (SPM-Rio), 2025."],
+    ["Patrulha Maria da Penha","Patrulha Maria da Penha."],
+    ["Ronda Maria da Penha","Ronda Maria da Penha."],
+    ["Sala Lilás","Secretaria Municipal de Saúde do Rio de Janeiro (SMS), 2025."],
+  ],
   "SAÚDE": [
     ["Saúde mental e comportamento autolesivo","EpiRio - Infográfico Setembro Amarelo, 2025."],
     ["Registros de óbitos por câncer","SIM – Sistema de Informações sobre Mortalidade, 2025."],
@@ -309,6 +327,24 @@ const fontesRevisao: Record<string, [string,string][]> = {
 // Reserva espaço dentro de cada quadro para a respectiva fonte.
 type QuadroFonte = {x:number;y:number;w:number;h:number;cor:string;fonte:number;deslocamento:number;extra:number};
 const quadrosFontes: Record<string, QuadroFonte[]> = {
+  "VIOLÊNCIA 1": [
+    {x:22,y:68,w:515,h:180,cor:"#6d2dad",fonte:0,deslocamento:0,extra:22},
+    {x:22,y:256,w:257,h:159,cor:"#ffffff",fonte:1,deslocamento:22,extra:22},
+    {x:285,y:256,w:252,h:159,cor:"#13335a",fonte:2,deslocamento:22,extra:22},
+    {x:22,y:428,w:514,h:345,cor:"#6d2dad",fonte:3,deslocamento:44,extra:30},
+  ],
+  "VIOLÊNCIA 2": [
+    {x:22,y:112,w:515,h:199,cor:"#13335a",fonte:0,deslocamento:0,extra:22},
+    {x:22,y:323,w:196,h:440,cor:"#ffffff",fonte:1,deslocamento:22,extra:24},
+    {x:228,y:323,w:309,h:440,cor:"#13335a",fonte:2,deslocamento:22,extra:24},
+  ],
+  "VIOLÊNCIA 3": [
+    {x:22,y:112,w:514,h:200,cor:"#13335a",fonte:0,deslocamento:0,extra:22},
+    {x:23,y:318,w:514,h:171,cor:"#ffffff",fonte:1,deslocamento:22,extra:22},
+    {x:22,y:496,w:270,h:159,cor:"#13335a",fonte:2,deslocamento:44,extra:22},
+    {x:296,y:496,w:241,h:159,cor:"#13335a",fonte:3,deslocamento:44,extra:22},
+    {x:21,y:663,w:515,h:127,cor:"#13335a",fonte:4,deslocamento:66,extra:22},
+  ],
   "SAÚDE": [
     {x:21,y:59,w:259,h:154,cor:"#13335a",fonte:0,deslocamento:0,extra:24},
     {x:280,y:59,w:257,h:154,cor:"#13335a",fonte:1,deslocamento:0,extra:24},
@@ -330,6 +366,15 @@ const quadrosFontes: Record<string, QuadroFonte[]> = {
   ],
 };
 function acomodarFontes(titulo:string, i:number, camada:Camada):Camada {
+  if (titulo.startsWith("VIOLÊNCIA ")) {
+    const fontesOriginais:Record<string,number[]>={"VIOLÊNCIA 1":[61,62,63,64],"VIOLÊNCIA 2":[50,51,54],"VIOLÊNCIA 3":[117,118,119,120]};
+    if(fontesOriginais[titulo]?.includes(i)) return {...camada,text:undefined};
+    const extras:Record<string,Record<number,number>>={"VIOLÊNCIA 1":{0:22,10:22,19:22,12:30},"VIOLÊNCIA 2":{1:22,2:24,3:24},"VIOLÊNCIA 3":{0:22,10:22,12:22,84:22}};
+    const titulos:Record<string,number[]>={"VIOLÊNCIA 1":[3,26,34,35,43,48,53,57],"VIOLÊNCIA 2":[13,15,16,22,26,31],"VIOLÊNCIA 3":[20,33,35,36,37,42,54,55,56,62,70,85,86]};
+    const deslocamento=titulo==="VIOLÊNCIA 1"?(camada.y>=421?44:camada.y>=252?22:0):titulo==="VIOLÊNCIA 2"?(camada.y>=316.5?22:0):(camada.y>=659.3?66:camada.y>=492?44:camada.y>=314.5?22:0);
+    return {...camada,y:camada.y+deslocamento,h:camada.h+(extras[titulo]?.[i]??0),
+      text:titulos[titulo]?.includes(i)?camada.text?.map(t=>({...t,t:t.t.toLocaleUpperCase("pt-BR")})):camada.text};
+  }
   if(titulo === "SAÚDE") {
     const deslocamento=camada.y>=685?108:camada.y>=550?70:camada.y>=394?50:camada.y>=218?24:0;
     const extras:Record<number,number>={6:24,0:26,1:26,2:20,7:38,3:24,16:24,10:24};
@@ -343,6 +388,13 @@ function acomodarFontes(titulo:string, i:number, camada:Camada):Camada {
   return camada;
 }
 function paineisComFontes(titulo:string) {
+  // Conserva a faixa de título e os limites de recorte originais de cada página.
+  const limitesViolencia:Record<string,number[][]>={
+    "VIOLÊNCIA 1":[[19,66,540,274],[19,274,282,465],[282,274,540,465],[19,465,540,850.5]],
+    "VIOLÊNCIA 2":[[19,66,540,338.5],[19,338.5,223,810.5],[223,338.5,540,810.5]],
+    "VIOLÊNCIA 3":[[19,66,540,336.5],[19,336.5,540,536],[19,536,540,725.3],[19,725.3,540,879.5]],
+  };
+  if(limitesViolencia[titulo]) return limitesViolencia[titulo].map(([x,y,d,b])=>({x,y,w:d-x,h:b-y,largo:d-x>=400}));
   const q=quadrosFontes[titulo];
   if(!q) return undefined;
   // Os dois primeiros quadros de Saúde compartilham a mesma moldura.
@@ -867,7 +919,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
               {(quadrosFontes[arte.titulo]??[]).map((q,j)=>{
                 const x=q.x+10,y=q.y+q.deslocamento+q.h+4,w=q.w-20;
                 if(x<painel.x||x>=painel.x+painel.w||y<painel.y||y>=painel.y+painel.h) return null;
-                return <div key={"fonte-"+j} className={estilos.camada} style={{left:escala(x-painel.x),top:escala(y-painel.y),width:escala(w),fontSize:escala(5.8),lineHeight:1.18,color:q.cor}}>
+                return <div key={"fonte-"+j} className={estilos.camada} style={{left:escala(x-painel.x),top:escala(y-painel.y),width:escala(w),fontSize:escala(arte.titulo.startsWith("VIOLÊNCIA ")?7:5.8),lineHeight:1.18,color:q.cor}}>
                   <strong>Fonte:</strong> {fontesRevisao[arte.titulo][q.fonte][1]}
                 </div>;
               })}
