@@ -116,7 +116,17 @@ export default function SecretariaPage() {
             <p>O Mapa da Mulher Carioca Digital faz parte dessa estratégia. Ele reúne dados sobre a vida das mulheres na cidade para dar transparência e orientar políticas públicas baseadas em evidências.</p>
           </div>
           <figure className={styles.secretaryPortrait}>
-            <img src="/mariana-xavier-da-silva.jpg" alt="Mariana Xavier da Silva" width={635} height={641} loading="lazy" />
+            <svg className={styles.portraitCutout} viewBox="0 0 1160 1408" width="1160" height="1408" role="img" aria-label="Mariana Xavier da Silva">
+              <defs>
+                <filter id="contorno-retrato-secretaria" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+                  <feMorphology in="SourceAlpha" operator="dilate" radius="9" result="silhueta"/>
+                  <feFlood floodColor="#6d2dad" result="roxo"/>
+                  <feComposite in="roxo" in2="silhueta" operator="in" result="contorno"/>
+                  <feMerge><feMergeNode in="contorno"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <image href="/mariana-xavier-recorte.png" x="12" y="12" width="1136" height="1384" filter="url(#contorno-retrato-secretaria)"/>
+            </svg>
             <figcaption>
               <strong>Mariana Xavier da Silva</strong>
               <span>Secretária da Mulher</span>
