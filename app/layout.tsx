@@ -4,6 +4,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Mapa da Mulher Carioca",
+  icons: {
+    icon: { url: "https://upload.wikimedia.org/wikipedia/commons/2/29/Bras%C3%A3o_da_cidade_do_Rio_de_Janeiro.svg", type: "image/svg+xml", sizes: "any" },
+  },
   description:
     "Dados para enxergar as mulheres do Rio. Um retrato das desigualdades, conquistas e condições de vida das mulheres cariocas.",
 };
