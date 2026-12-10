@@ -98,6 +98,17 @@ function revisarCamadaViolencia(titulo: string, i: number, camada: Camada): Cama
     if (i === 32) return {...camada,box:undefined};
   }
   if (titulo === "VIOLÊNCIA 3") {
+    // Recupera as três etiquetas de contagem do abrigo, conforme o Canva.
+    const etiquetas: Record<number,{x:number;y:number;w:number;cor:string}> = {
+      43:{x:316.8,y:195.8,w:28.5,cor:"#6d2dad"},
+      45:{x:316.8,y:211.5,w:24,cor:"#42b9eb"},
+      47:{x:394.5,y:211.5,w:24,cor:"#42b9eb"},
+    };
+    if (etiquetas[i] && camada.text) {
+      const {x,y,w,cor}=etiquetas[i];
+      return {...camada,x,y,w,h:14.5,box:{cor,raio:3},text:camada.text.map(t=>({...t,a:"center" as const,w:700,s:10.2,h:1.4,c:"#ffffff"}))};
+    }
+    if (i === 44 && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:"ACOLHIMENTOS",w:900}))};
     if (i === 24) return {
       ...camada, x: 216.8, y: 365, w: 32, h: 32, media: undefined,
       svg: {
