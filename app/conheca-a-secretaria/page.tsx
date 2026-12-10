@@ -64,7 +64,6 @@ const grupos: Grupo[] = [
 ];
 const oportunidades = [
   {nome:"Programa Mulheres do Rio", icone:"school", descricao:"Formações gratuitas para mulheres em áreas como tecnologia, indústria, culinária, idiomas e muito mais."},
-  {nome:"Emprega Elas", icone:"work", descricao:"Banco de talentos da mulher carioca, conectando mulheres formadas nos cursos a oportunidades de trabalho."},
   {nome:"Rede Empreendedora", icone:"groups", descricao:"Formações gratuitas para fortalecer a mulher que já empreende ou deseja transformar suas habilidades em renda."},
 ];
 const beneficios = [
@@ -118,7 +117,9 @@ export default function SecretariaPage() {
             <svg className={styles.portraitCutout} viewBox="0 0 1160 1408" width="1160" height="1408" role="img" aria-label="Mariana Xavier da Silva">
               <defs>
                 <filter id="contorno-retrato-secretaria" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
-                  <feMorphology in="SourceAlpha" operator="dilate" radius="24" result="silhueta"/>
+                  <feMorphology in="SourceAlpha" operator="dilate" radius="24" result="silhuetaBruta"/>
+                  <feGaussianBlur in="silhuetaBruta" stdDeviation="9" result="silhuetaSuave"/>
+                  <feComponentTransfer in="silhuetaSuave" result="silhueta"><feFuncA type="linear" slope="5" intercept="-2"/></feComponentTransfer>
                   <feFlood floodColor="#6d2dad" result="roxo"/>
                   <feComposite in="roxo" in2="silhueta" operator="in" result="contorno"/>
                   <feMerge><feMergeNode in="contorno"/><feMergeNode in="SourceGraphic"/></feMerge>
