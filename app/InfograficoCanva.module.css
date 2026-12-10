@@ -98,9 +98,6 @@
 .imprimir:focus-visible { outline:2px solid #6d2dad; outline-offset:3px; }
 @media print {
   @page { margin:10mm; }
-  :global(body.imprimir-infografico) { background:#fff!important; margin:0!important; padding:0!important; }
-  :global(body.imprimir-infografico) :global(*):not(:has([data-imprimir])):not([data-imprimir]):not([data-imprimir] *) { display:none!important; }
-  :global(body.imprimir-infografico) :global(*):has([data-imprimir]) { display:block!important; position:static!important; width:auto!important; max-width:none!important; height:auto!important; min-height:0!important; max-height:none!important; overflow:visible!important; padding:0!important; margin:0!important; transform:none!important; background:none!important; border:0!important; box-shadow:none!important; }
   .galeria[data-imprimir] { display:block!important; width:100%!important; max-width:none!important; color:#17385f; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
   .galeria[data-imprimir] .imprimir { display:none!important; }
   .galeria[data-imprimir] .cabecalho { display:block; margin:0 0 4mm; }
