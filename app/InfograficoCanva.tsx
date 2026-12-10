@@ -371,9 +371,9 @@ function revisarCamadaSaude(titulo: string, i: number, camada: Camada): Camada {
   }
   if([29,51,52,49].includes(i)&&camada.text) {
     const esquerda=i===29||i===51, primeira=i===29||i===52;
-    return {...camada,x:esquerda?38:388,y:primeira?617:652,w:esquerda?131:137,h:25,text:camada.text.map(t=>({...t,s:9.5,h:1.16,a:esquerda?"right" as const:"left" as const,t:primeira?"São mulheres adultas\\n(20–39 anos)":"São mulheres negras"}))};
+    return {...camada,x:esquerda?38:388,y:primeira?617:652,w:esquerda?131:137,h:25,text:camada.text.map(t=>({...t,s:9.5,h:1.16,a:esquerda?"right" as const:"left" as const,t:primeira?"São mulheres adultas\n(20–39 anos)":"São mulheres negras"}))};
   }
-  if((i===42||i===22)&&camada.text) return {...camada,x:i===42?35:292,y:588,w:i===42?230:231,h:24,text:camada.text.map(t=>({...t,t:i===42?"SÍFILIS ADQUIRIDA":"VÍRUS DA IMUNODEFICIÊNCIA\\nHUMANA (HIV)",s:10.3,w:900,h:1.1,a:"center" as const}))};
+  if((i===42||i===22)&&camada.text) return {...camada,x:i===42?35:292,y:588,w:i===42?230:231,h:24,text:camada.text.map(t=>({...t,t:i===42?"SÍFILIS ADQUIRIDA":"VÍRUS DA IMUNODEFICIÊNCIA\nHUMANA (HIV)",s:10.3,w:900,h:1.1,a:"center" as const}))};
   const valores: Record<number, string> = {13:"70,4%",31:"62.926",58:"9.302",75:"64,82%"};
   if([17,48,54,57,60,68,69].includes(i)&&camada.text) {
     return {...camada,...(i===48?{x:35,w:489}:i===54?{x:32,w:222}:i===17?{x:278,w:252}:i===57?{x:286,w:245}:i===68?{x:33,w:235}:{}),text:camada.text.map(t=>({...t,t:t.t.toLocaleUpperCase("pt-BR"),s:i===68||i===57?11.5:i===48?12.2:Math.min(t.s,11.5),h:1.12,w:900,a:"center" as const}))};
