@@ -266,6 +266,7 @@ function revisarCamadaSeguranca(titulo: string, i: number, camada: Camada): Cama
 // Ajustes locais de alinhamento no eixo Meninas, mantendo os grupos e dados.
 function revisarCamadaMeninas(titulo: string, i: number, camada: Camada): Camada {
   if (titulo !== "MENINAS") return camada;
+  if (i === 44 && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:"MENINAS EM SITUAÇÃO DE ACOLHIMENTO | REDE ABRIGO"}))};
   // Mantém a posição e a capitalização seletiva das camadas do Canva MMC26.
   // Recupera a menina a partir da imagem colorida original, sem o recorte da cabeça.
   if (i === 64 && camada.media) return {...camada,media:{...camada.media,url:"/infograficos-originais/06-64-integral.svg?v=transparente-2"}};
