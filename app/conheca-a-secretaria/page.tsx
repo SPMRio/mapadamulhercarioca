@@ -109,9 +109,20 @@ export default function SecretariaPage() {
       <section className={styles.about} aria-labelledby="sobre-secretaria">
         <p className={styles.eyebrow}>SOBRE NÓS</p>
         <h2 id="sobre-secretaria">Conheça a Secretaria</h2>
-        <p>A <strong>Secretaria de Políticas para Mulheres e Cuidado (SPM-Rio)</strong> formula e coordena as políticas públicas para mulheres no Município do Rio de Janeiro. Atua em três frentes: enfrentamento às violências, promoção da autonomia econômica e política pública de cuidados.</p>
-        <p>Criada em 2013, a Secretaria ampliou de forma expressiva sua presença no território desde 2021. Hoje, conta com 23 equipamentos, entre eles Casas da Mulher Carioca, Núcleos Especializados de Atendimento à Mulher, Salas da Mulher Cidadã, Núcleos de Atendimento Psicoterapêutico e Centros Especializados de Atendimento à Mulher. No mesmo período, implementou mais de 30 políticas públicas, como o Cartão Mulher Carioca, o Cartão Move Mulher e o Cartão Órfãos do Feminicídio. Em 2025, incorporou formalmente a agenda do cuidado, o que levou ao seu nome atual.<br/>A atuação da secretaria recebeu reconhecimento nacional e internacional e beneficiou mais de 1 milhão de mulheres nos últimos cinco anos.</p>
-        <p>O Mapa da Mulher Carioca Digital faz parte dessa estratégia. Ele reúne dados sobre a vida das mulheres na cidade para dar transparência e orientar políticas públicas baseadas em evidências.</p>
+        <div className={styles.aboutLayout}>
+          <div className={styles.aboutText}>
+            <p>A <strong>Secretaria de Políticas para Mulheres e Cuidado (SPM-Rio)</strong> formula e coordena as políticas públicas para mulheres no Município do Rio de Janeiro. Atua em três frentes: enfrentamento às violências, promoção da autonomia econômica e política pública de cuidados.</p>
+            <p>Criada em 2013, a Secretaria ampliou de forma expressiva sua presença no território desde 2021. Hoje, conta com 23 equipamentos, entre eles Casas da Mulher Carioca, Núcleos Especializados de Atendimento à Mulher, Salas da Mulher Cidadã, Núcleos de Atendimento Psicoterapêutico e Centros Especializados de Atendimento à Mulher. No mesmo período, implementou mais de 30 políticas públicas, como o Cartão Mulher Carioca, o Cartão Move Mulher e o Cartão Órfãos do Feminicídio. Em 2025, incorporou formalmente a agenda do cuidado, o que levou ao seu nome atual.<br/>A atuação da secretaria recebeu reconhecimento nacional e internacional e beneficiou mais de 1 milhão de mulheres nos últimos cinco anos.</p>
+            <p>O Mapa da Mulher Carioca Digital faz parte dessa estratégia. Ele reúne dados sobre a vida das mulheres na cidade para dar transparência e orientar políticas públicas baseadas em evidências.</p>
+          </div>
+          <figure className={styles.secretaryPortrait}>
+            <img src="/mariana-xavier-da-silva.jpg" alt="Mariana Xavier da Silva" width={635} height={641} loading="lazy" />
+            <figcaption>
+              <strong>Mariana Xavier da Silva</strong>
+              <span>Secretária da Mulher</span>
+            </figcaption>
+          </figure>
+        </div>
         <div className={styles.pillars}>
           {[["volunteer_activism","Proteção e direitos","Atendimento e acolhimento às mulheres."],["work","Autonomia econômica","Formação, trabalho e oportunidades."],["diversity_3","Igualdade e cuidados","Políticas públicas em diferentes territórios."]].map(([icone,titulo,descricao])=><article key={titulo}><Icone nome={icone}/><h3>{titulo}</h3><p>{descricao}</p></article>)}
         </div>
