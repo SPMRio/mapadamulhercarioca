@@ -306,9 +306,78 @@ const fontesRevisao: Record<string, [string,string][]> = {
     ["Mulheres e religião","IBGE - Censo Demográfico 2022."],
   ],
 };
+// Reserva espaço dentro de cada quadro para a respectiva fonte.
+type QuadroFonte = {x:number;y:number;w:number;h:number;cor:string;fonte:number;deslocamento:number;extra:number};
+const quadrosFontes: Record<string, QuadroFonte[]> = {
+  "SAÚDE": [
+    {x:21,y:59,w:259,h:154,cor:"#13335a",fonte:0,deslocamento:0,extra:24},
+    {x:280,y:59,w:257,h:154,cor:"#13335a",fonte:1,deslocamento:0,extra:24},
+    {x:21,y:220,w:262,h:167,cor:"#13335a",fonte:2,deslocamento:24,extra:26},
+    {x:290,y:220,w:248,h:167,cor:"#ffffff",fonte:3,deslocamento:24,extra:26},
+    {x:21,y:395,w:516,h:152,cor:"#13335a",fonte:4,deslocamento:50,extra:20},
+    {x:21,y:553,w:516,h:129,cor:"#13335a",fonte:5,deslocamento:70,extra:38},
+    {x:21,y:686,w:244,h:88,cor:"#ffffff",fonte:6,deslocamento:108,extra:24},
+    {x:271,y:686,w:267,h:88,cor:"#13335a",fonte:6,deslocamento:108,extra:24},
+  ],
+  "MULHERES": [
+    {x:22,y:65,w:224,h:203,cor:"#ffffff",fonte:0,deslocamento:0,extra:25},
+    {x:255,y:65,w:287,h:203,cor:"#13335a",fonte:1,deslocamento:0,extra:25},
+    {x:22,y:275,w:336,h:196,cor:"#13335a",fonte:2,deslocamento:25,extra:28},
+    {x:364,y:275,w:173,h:220,cor:"#13335a",fonte:3,deslocamento:25,extra:28},
+    {x:22,y:477,w:336,h:187,cor:"#13335a",fonte:4,deslocamento:53,extra:34},
+    {x:364,y:501,w:173,h:163,cor:"#13335a",fonte:5,deslocamento:53,extra:34},
+    {x:22,y:670,w:515,h:109,cor:"#ffffff",fonte:6,deslocamento:87,extra:20},
+  ],
+};
+function acomodarFontes(titulo:string, i:number, camada:Camada):Camada {
+  if(titulo === "SAÚDE") {
+    const deslocamento=camada.y>=685?108:camada.y>=550?70:camada.y>=394?50:camada.y>=218?24:0;
+    const extras:Record<number,number>={6:24,0:26,1:26,2:20,7:38,3:24,16:24,10:24};
+    return {...camada,y:camada.y+deslocamento,h:camada.h+(extras[i]??0)};
+  }
+  if(titulo === "MULHERES") {
+    const deslocamento=camada.y>=669?87:camada.x<360&&camada.y>=476||camada.x>=360&&camada.y>=501?53:camada.y>=274?25:0;
+    const extras:Record<number,number>={0:25,7:25,19:28,8:28,11:34,25:34,34:20};
+    return {...camada,y:camada.y+deslocamento,h:camada.h+(extras[i]??0)};
+  }
+  return camada;
+}
+function paineisComFontes(titulo:string) {
+  const q=quadrosFontes[titulo];
+  if(!q) return undefined;
+  // Os dois primeiros quadros de Saúde compartilham a mesma moldura.
+  const grupos=titulo==="SAÚDE"?[[0,1],[2],[3],[4],[5],[6],[7]]:q.map((_,i)=>[i]);
+  return grupos.map(indices=>{
+    const partes=indices.map(i=>q[i]);
+    const x=Math.min(...partes.map(p=>p.x))-3;
+    const y=Math.min(...partes.map(p=>p.y+p.deslocamento))-2;
+    const direita=Math.max(...partes.map(p=>p.x+p.w))+3;
+    const base=Math.max(...partes.map(p=>p.y+p.deslocamento+p.h+p.extra))+2;
+    return {x,y,w:direita-x,h:base-y,largo:direita-x>=400};
+  });
+}
 function revisarCamadaSaude(titulo: string, i: number, camada: Camada): Camada {
   if (titulo !== "SAÚDE") return camada;
-  const valores: Record<number, string> = {13:"70,4%",23:"50,1%",24:"67,6%",28:"55,4%",31:"62.926",50:"70%",58:"9.302",75:"64,82%"};
+  // Duas colunas com títulos independentes, barras proporcionais e rótulos sem colisão.
+  const barras:Record<number,[number,number,number,boolean]>={27:[615,55.4,264,true],26:[650,70,264,true],21:[615,67.6,294,false],20:[650,50.1,294,false]};
+  if(barras[i]) {
+    const [y,pct,ancora,esquerda]=barras[i],w=1.25*pct;
+    return {...camada,x:esquerda?ancora-w:ancora,y,w,h:26,r:0,box:{...camada.box,cor:"#c488f4",raio:4}};
+  }
+  const percentuais:Record<number,[number,number,number,string,boolean]>={28:[615,55.4,264,"55,4%",true],50:[650,70,264,"70%",true],24:[615,67.6,294,"67,6%",false],23:[650,50.1,294,"50,1%",false]};
+  if(percentuais[i]&&camada.text) {
+    const [y,pct,ancora,t,esquerda]=percentuais[i],w=1.25*pct;
+    return {...camada,x:(esquerda?ancora-w:ancora)+5,y:y+4,w:w-10,h:20,text:camada.text.map(z=>({...z,t,s:15,a:"center" as const,w:900}))};
+  }
+  if([29,51,52,49].includes(i)&&camada.text) {
+    const esquerda=i===29||i===51, primeira=i===29||i===52;
+    return {...camada,x:esquerda?38:388,y:primeira?617:652,w:esquerda?131:137,h:25,text:camada.text.map(t=>({...t,s:9.5,h:1.16,a:esquerda?"right" as const:"left" as const,t:primeira?"São mulheres adultas\\n(20–39 anos)":"São mulheres negras"}))};
+  }
+  if((i===42||i===22)&&camada.text) return {...camada,x:i===42?35:292,y:588,w:i===42?230:231,h:24,text:camada.text.map(t=>({...t,t:i===42?"SÍFILIS ADQUIRIDA":"VÍRUS DA IMUNODEFICIÊNCIA\\nHUMANA (HIV)",s:10.3,w:900,h:1.1,a:"center" as const}))};
+  const valores: Record<number, string> = {13:"70,4%",31:"62.926",58:"9.302",75:"64,82%"};
+  if([17,48,54,57,60,68,69].includes(i)&&camada.text) {
+    return {...camada,...(i===48?{x:35,w:489}:i===54?{x:32,w:222}:i===17?{x:278,w:252}:i===57?{x:286,w:245}:i===68?{x:33,w:235}:{}),text:camada.text.map(t=>({...t,t:t.t.toLocaleUpperCase("pt-BR"),s:i===68||i===57?11.5:i===48?12.2:Math.min(t.s,11.5),h:1.12,w:900,a:"center" as const}))};
+  }
   if (valores[i] && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:valores[i],s:i===75?16.5:t.s}))};
   if ((i === 18 || i === 47) && camada.text) return {...camada,text:camada.text.map((t,j)=>({...t,t:j===1?(i===18?"32,5%":"67,5%"):t.t}))};
   if ((i === 29 || i === 52) && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:"são mulheres adultas\n(20–39 anos)"}))};
@@ -328,7 +397,7 @@ function revisarCamadaSaude(titulo: string, i: number, camada: Camada): Camada {
       ],
     },
   };
-  if (i === 41 && camada.text) return {...camada,x:298.58,w:230,text:camada.text.map(t=>({...t,t:"Razão de mortalidade\nmaterna (RMM)",a:"center" as const}))};
+  if (i === 41 && camada.text) return {...camada,x:298.58,w:230,text:camada.text.map(t=>({...t,t:"RAZÃO DE MORTALIDADE\nMATERNA (RMM)",a:"center" as const}))};
   if (i === 70 || i === 72 || i === 73) return {...camada, text: undefined, media: undefined};
   if (i === 71 && camada.text) return {
     ...camada, x: 382, y: 286, w: 142, h: 82,
@@ -553,8 +622,8 @@ function revisarCamadaAssistencia(titulo: string, i: number, camada: Camada): Ca
 
 function revisarCamadaMulheres(titulo: string, i: number, camada: Camada): Camada {
   if (titulo !== "MULHERES") return camada;
-  const titulos: Record<number,string> = {55:"Mulheres Negras",58:"Mulheres com Deficiência",60:"Mulheres Bilíngues",62:"Migrantes e Refugiadas",63:"Mulheres em Situação de Rua",65:"Mulheres e Religião"};
-  if (titulos[i] && camada.text) return {...camada,text:camada.text.map(t=>({...t,t:titulos[i]}))};
+  const titulos: Record<number,string> = {53:"MULHERES LBT",55:"MULHERES NEGRAS",58:"MULHERES COM DEFICIÊNCIA",60:"MULHERES BILÍNGUES",62:"MIGRANTES E REFUGIADAS",63:"MULHERES EM SITUAÇÃO DE RUA",65:"MULHERES E RELIGIÃO"};
+  if (titulos[i] && camada.text) return {...camada,...(i===58?{w:250}:i===55?{w:205}:i===60?{w:152}:i===65?{w:270}:{}),text:camada.text.map(t=>({...t,t:titulos[i],s:i===63?11.5:i===60?11.3:12.3,h:1.1}))};
   if (i === 1 && camada.media) return {...camada, x: 164, w: 81.5, media: {...camada.media, w: 81.5}};
   if (i === 12 || i === 13 || i === 15) return {...camada, w: 195};
   if (i === 14 && camada.media) return {
@@ -696,7 +765,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
   return <div className={estilos.galeria}>
     <h3 className={estilos.titulo}>Infográfico | {titulo}</h3>
     {artes.map((arte, pagina) => {
-      const todosPaineis = paineisDaPagina(arte.titulo, arte.w, arte.h);
+      const todosPaineis = paineisComFontes(arte.titulo) ?? paineisDaPagina(arte.titulo, arte.w, arte.h);
       const paineis = arte.titulo === "EMPREGO E RENDA" ? todosPaineis.slice(1) : todosPaineis;
       if (!paineis.length) return null;
       // Uma única escala mantém o encaixe original dos quadros no desktop.
@@ -739,8 +808,9 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                 const camadaBase = molduraFinalViolencia
                   ? { ...camada, h: 790 - camada.y }
                   : camada;
-                const item = revisarCamadaEmprego(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, revisarCamadaAssistencia(arte.titulo, i, revisarCamadaCodim(arte.titulo, i, revisarCamadaMulheres(arte.titulo, i, camadaBase))))))))));
-                if (!item) return null;
+                const revisado = revisarCamadaEmprego(arte.titulo, i, revisarCamadaCuidados(arte.titulo, i, revisarCamadaEducacao(arte.titulo, i, revisarCamadaSaude(arte.titulo, i, revisarCamadaMeninas(arte.titulo, i, revisarCamadaSeguranca(arte.titulo, i, revisarCamadaViolencia(arte.titulo, i, revisarCamadaAssistencia(arte.titulo, i, revisarCamadaCodim(arte.titulo, i, revisarCamadaMulheres(arte.titulo, i, camadaBase))))))))));
+                if (!revisado) return null;
+                const item = acomodarFontes(arte.titulo, i, revisado);
                 const alinhamento = item.text?.[0].a;
                 const deslocamento = Math.min(item.w / 2, 16);
                 const xTexto = item.x + (item.r || alinhamento === "center" ? item.w / 2
@@ -794,14 +864,17 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
                   </div>}
                 </div>;
               })}
+              {(quadrosFontes[arte.titulo]??[]).map((q,j)=>{
+                const x=q.x+10,y=q.y+q.deslocamento+q.h+4,w=q.w-20;
+                if(x<painel.x||x>=painel.x+painel.w||y<painel.y||y>=painel.y+painel.h) return null;
+                return <div key={"fonte-"+j} className={estilos.camada} style={{left:escala(x-painel.x),top:escala(y-painel.y),width:escala(w),fontSize:escala(5.8),lineHeight:1.18,color:q.cor}}>
+                  <strong>Fonte:</strong> {fontesRevisao[arte.titulo][q.fonte][1]}
+                </div>;
+              })}
             </div>
           </div>
         ))}
         </div>)}
-        {fontesRevisao[arte.titulo] && <aside aria-label="Fontes do infográfico" style={{gridColumn:"1 / -1",border:"1px solid #e3d8ef",borderRadius:12,padding:"14px 18px",background:"#fff",color:"#13335a",fontSize:13,lineHeight:1.55}}>
-          <h4 style={{margin:"0 0 8px",color:"#6d2dad",fontSize:16}}>Fontes do infográfico</h4>
-          {fontesRevisao[arte.titulo].map(([tema,fonte])=><p key={tema} style={{margin:"5px 0"}}><strong>{tema} — Fonte:</strong> {fonte}</p>)}
-        </aside>}
       </section>;
     })}
   </div>;
