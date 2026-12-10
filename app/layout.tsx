@@ -3,7 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mapa da Mulher Carioca 2026",
+  title: "Mapa da Mulher Carioca",
   description:
     "Dados para enxergar as mulheres do Rio. Um retrato das desigualdades, conquistas e condições de vida das mulheres cariocas.",
 };
