@@ -261,7 +261,11 @@ function revisarCamadaCuidados(titulo: string, i: number, camada: Camada): Camad
 
 // Corrige apenas o quadro prisional e o medidor escolar de Segurança pública.
 function revisarCamadaSeguranca(titulo: string, i: number, camada: Camada): Camada {
-  if (titulo !== "SEGURANÇA PÚBLICA" || !camada.media) return camada;
+  if (titulo !== "SEGURANÇA PÚBLICA") return camada;
+  // Reserva duas linhas para a fonte do SISDEPEN dentro da moldura.
+  if (i === 19 && camada.box) return {...camada,h:63.5};
+  if (i === 86 && camada.text) return {...camada,x:308,y:631,w:220,h:13,text:camada.text.map(t=>({...t,h:1.12}))};
+  if (!camada.media) return camada;
   if (i === 67 && camada.media.url.endsWith("/14-67.svg"))
     return {...camada,media:{...camada.media,url:camada.media.url+"?v=arco-integral-1"}};
   const feminina = [1,2,8,9].includes(i);
