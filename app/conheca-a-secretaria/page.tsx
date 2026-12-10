@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import styles from "./secretaria.module.css";
 import PortalHero from "../PortalHero";
 
@@ -166,6 +165,15 @@ export default function SecretariaPage() {
         <aside className={styles.help} aria-label="Canais de atendimento"><div><h3>Precisa de ajuda?</h3><p>Conheça os serviços e canais de atendimento da Secretaria.</p></div><div className={styles.helpActions}><a href="https://www.mulher.rio" target="_blank" rel="noopener noreferrer">mulher.rio <Icone nome="open_in_new"/></a><a href="https://wa.me/5521966593810" target="_blank" rel="noopener noreferrer"><Icone nome="chat"/> (21) 96659-3810</a></div></aside>
       </section>
     </div>
-    <footer className={styles.footer}><img src="/logo-prefeitura-mulheres.svg" alt="Prefeitura Rio — Políticas para Mulheres e Cuidados" width={300} height={75}/><Link href="/#dados">Voltar ao Mapa da Mulher Carioca <Icone nome="arrow_forward"/></Link></footer>
+    <div className="portal-divider portal-divider-bottom" aria-hidden="true" />
+    <footer id="sobre" className="portal-footer">
+      <div><b>MAPA DA<br />MULHER CARIOCA</b></div>
+      <p>Uma iniciativa da Secretaria Especial de Políticas para Mulheres e Cuidados da Prefeitura do Rio.</p>
+      <div className="footer-links">
+        <a href="/#dados">Metodologia</a>
+        <a href="/#dados">Fontes dos dados</a>
+        <a href="#inicio">Voltar ao topo ↑</a>
+      </div>
+    </footer>
   </main>;
 }
