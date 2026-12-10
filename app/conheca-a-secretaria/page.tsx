@@ -167,11 +167,11 @@ export default function SecretariaPage() {
     </div>
     <div className="portal-divider portal-divider-bottom" aria-hidden="true" />
     <footer id="sobre" className="portal-footer">
-      <div><b>MAPA DA<br />MULHER CARIOCA</b></div>
+      <div style={{position:"relative",display:"block",width:"min(100%, 250px)",aspectRatio:"398 / 216",overflow:"hidden"}}>
+          <img src="/titulo-mapa.png" alt="Mapa da Mulher Carioca" width={484} height={321} style={{position:"absolute",display:"block",width:"121.608%",height:"auto",maxWidth:"none",left:"-8.543%",top:"-23.611%"}} />
+        </div>
       <p>Uma iniciativa da Secretaria Especial de Políticas para Mulheres e Cuidados da Prefeitura do Rio.</p>
       <div className="footer-links">
-        <a href="/#dados">Metodologia</a>
-        <a href="/#dados">Fontes dos dados</a>
         <a href="#inicio">Voltar ao topo ↑</a>
       </div>
     </footer>
