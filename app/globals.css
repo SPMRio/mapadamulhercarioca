@@ -926,3 +926,9 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
 @media(max-width:560px){.portal-hero .portal-hero-actions{margin-top:20px;gap:10px}.portal-hero .portal-hero-button{font-size:17px;width:248px}}
 @media print{.portal-hero-actions{display:none!important}}
 
+
+/* Rodapé compacto, compartilhado por todas as páginas do portal. */
+.portal-footer#sobre{min-height:0;padding:20px 3.5vw;gap:20px}
+.portal-footer#sobre>div:first-child{max-width:155px}
+@media screen and (max-width:900px){.portal-footer#sobre{padding:18px 24px;gap:14px}.portal-footer#sobre>div:first-child{max-width:140px}}
+@media screen and (max-width:560px){.portal-footer#sobre{padding:18px 22px;gap:12px}.portal-footer#sobre>div:first-child{max-width:125px}}
