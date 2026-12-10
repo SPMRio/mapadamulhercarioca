@@ -91,3 +91,23 @@
   .mosaico { display: block; }
   .blocos { display: none; }
 }
+
+.cabecalho { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.imprimir { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid #6d2dad; border-radius:24px; background:#fff; color:#6d2dad; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; }
+.imprimir:hover { background:#f4eafa; }
+.imprimir:focus-visible { outline:2px solid #6d2dad; outline-offset:3px; }
+@media print {
+  @page { margin:10mm; }
+  :global(body.imprimir-infografico) { background:#fff!important; margin:0!important; padding:0!important; }
+  :global(body.imprimir-infografico) :global(*):not(:has([data-imprimir])):not([data-imprimir]):not([data-imprimir] *) { display:none!important; }
+  :global(body.imprimir-infografico) :global(*):has([data-imprimir]) { display:block!important; position:static!important; width:auto!important; max-width:none!important; height:auto!important; min-height:0!important; max-height:none!important; overflow:visible!important; padding:0!important; margin:0!important; transform:none!important; background:none!important; border:0!important; box-shadow:none!important; }
+  .galeria[data-imprimir] { display:block!important; width:100%!important; max-width:none!important; color:#17385f; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .galeria[data-imprimir] .imprimir { display:none!important; }
+  .galeria[data-imprimir] .cabecalho { display:block; margin:0 0 4mm; }
+  .galeria[data-imprimir] .titulo { font-size:15pt; }
+  .galeria[data-imprimir] .pagina { display:block!important; break-inside:avoid; page-break-inside:avoid; break-after:page; }
+  .galeria[data-imprimir] .pagina:last-child { break-after:auto; }
+  .galeria[data-imprimir] .mosaico { display:block!important; width:min(100%, calc(245mm * var(--proporcao-impressao))); margin-inline:auto; }
+  .galeria[data-imprimir] .blocos { display:none!important; }
+  .galeria[data-imprimir] .arte { border-radius:0; }
+}
