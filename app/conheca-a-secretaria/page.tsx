@@ -19,7 +19,7 @@ const legenda = [
 ];
 
 type Equipamento = { nome: string; endereco: string; telefones?: string[] };
-type Grupo = { titulo: string; cor: string; icone: string; descricao?: string; itens: Equipamento[]; compartilhado?: boolean; programas?: boolean };
+type Grupo = { titulo: string; cor: string; icone: string; descricao?: string; itens: Equipamento[]; programas?: boolean };
 
 const gruposOriginais: Grupo[] = [
   {titulo:"Centros Especializados de Atendimento à Mulher (CEAMs)", cor:"#f40142", icone:"volunteer_activism",
@@ -55,11 +55,11 @@ const gruposOriginais: Grupo[] = [
 
 const [ceams, casasCompartilhadas, cidadas, neaps] = gruposOriginais;
 const grupos: Grupo[] = [
-  {...casasCompartilhadas, titulo:legenda[0].nome, descricao:"Casas da Mulher Carioca com atendimento compartilhado com os NEAMs nas unidades abaixo.", compartilhado:true},
+  {...casasCompartilhadas, titulo:legenda[0].nome, descricao:"Casas da Mulher Carioca. As unidades abaixo compartilham endereço com os NEAMs.", itens:casasCompartilhadas.itens.map(item=>({...item,nome:item.nome.replace(/^Casa da Mulher(?: Carioca)? e NEAM/, "Casa da Mulher Carioca")}))},
   {...ceams, titulo:legenda[1].nome},
   {titulo:legenda[2].nome, cor:legenda[2].cor, icone:legenda[2].icone, descricao:"Abrigo sigiloso para mulheres em risco de morte. Local seguro e secreto para as mulheres e seus filhos. O acesso é realizado por meio dos serviços de enfrentamento à violência, com solicitação via CEAMs e NEAMs.", itens:[]},
   {...neaps, titulo:legenda[3].nome},
-  {...casasCompartilhadas, titulo:legenda[4].nome, cor:legenda[4].cor, icone:legenda[4].icone, descricao:"Os NEAMs abaixo funcionam nos mesmos endereços das Casas da Mulher Carioca, conforme o material de divulgação da Secretaria.", compartilhado:true},
+  {...casasCompartilhadas, titulo:legenda[4].nome, cor:legenda[4].cor, icone:legenda[4].icone, descricao:"Os NEAMs abaixo funcionam nos mesmos endereços das Casas da Mulher Carioca.", itens:casasCompartilhadas.itens.map(item=>({...item,nome:item.nome.replace(/^Casa da Mulher(?: Carioca)? e NEAM/, "NEAM")}))},
   {...cidadas, titulo:legenda[5].nome, descricao:"Casas e Salas da Mulher Cidadã nos territórios do Rio de Janeiro."},
   {titulo:legenda[6].nome, cor:legenda[6].cor, icone:legenda[6].icone, descricao:"Formações gratuitas para mulheres em áreas como tecnologia, indústria, culinária, idiomas e muito mais.", itens:[], programas:true},
 ];
@@ -119,7 +119,7 @@ export default function SecretariaPage() {
             <svg className={styles.portraitCutout} viewBox="0 0 1160 1408" width="1160" height="1408" role="img" aria-label="Mariana Xavier da Silva">
               <defs>
                 <filter id="contorno-retrato-secretaria" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
-                  <feMorphology in="SourceAlpha" operator="dilate" radius="9" result="silhueta"/>
+                  <feMorphology in="SourceAlpha" operator="dilate" radius="24" result="silhueta"/>
                   <feFlood floodColor="#6d2dad" result="roxo"/>
                   <feComposite in="roxo" in2="silhueta" operator="in" result="contorno"/>
                   <feMerge><feMergeNode in="contorno"/><feMergeNode in="SourceGraphic"/></feMerge>
@@ -142,7 +142,7 @@ export default function SecretariaPage() {
         <h2 id="titulo-equipamentos">Nossos equipamentos</h2>
         <p className={styles.lead}>Conheça a rede de atendimento, proteção e oportunidades para as mulheres cariocas.</p>
         <figure className={styles.mapCard}>
-          <div className={styles.mapHeading}><h3>Rede de equipamentos em 2026</h3><a href="/mapa-equipamentos-2026.png" target="_blank" rel="noopener noreferrer"><Icone nome="open_in_full"/> Ampliar mapa</a></div>
+          <div className={styles.mapHeading}><h3>Rede de equipamentos em 2026</h3></div>
           <div className={styles.mapViewport}><img src="/mapa-equipamentos-2026.png" alt="Mapa do município do Rio de Janeiro com marcadores coloridos que representam os equipamentos da Secretaria. A legenda identifica os sete tipos de equipamento." width={2000} height={1414}/></div>
           <figcaption><h4>Legenda</h4><ul className={styles.legend}>{legenda.map((item,i)=><li key={item.nome}><a href={"#categoria-"+i}><Marcador cor={item.cor} icone={item.icone}/><span>{item.nome}</span></a></li>)}</ul></figcaption>
         </figure>
@@ -153,11 +153,10 @@ export default function SecretariaPage() {
             <div className={styles.groupTitle}><Marcador cor={grupo.cor} icone={grupo.icone}/><div><h4>{grupo.titulo}</h4>{grupo.descricao&&<p>{grupo.descricao}</p>}</div></div>
             {grupo.itens.length>0&&<div className={styles.grid}>{grupo.itens.map(item=><article key={item.nome} className={styles.addressCard}>
               <h5>{item.nome}</h5>
-              {grupo.compartilhado&&<span className={styles.sharedLabel}>Casa da Mulher e NEAM no mesmo endereço</span>}
               <p><Icone nome="location_on"/><span>{item.endereco}</span></p>
               {item.telefones&&<div className={styles.phones}><Icone nome="call"/><div>{item.telefones.map(t=><a key={t} href={"tel:+55"+t.replace(/\D/g,"")}>{t}</a>)}</div></div>}
             </article>)}</div>}
-            {grupo.programas&&<><Programas itens={oportunidades}/><p className={styles.programNote}>Consulte os locais de formação, parceiros e informações de inscrição nos canais da Secretaria.</p><a className={styles.programLink} href="https://www.mulher.rio" target="_blank" rel="noopener noreferrer">Conheça as oportunidades <Icone nome="arrow_forward"/></a></>}
+            {grupo.programas&&<><Programas itens={oportunidades}/><p className={styles.programNote}>Consulte os locais de formação, parceiros e informações de inscrição nos canais da Secretaria.</p></>}
           </section>)}
           <section className={styles.benefits} aria-labelledby="outros-beneficios">
             <h3 id="outros-beneficios">Outras políticas e benefícios</h3>
