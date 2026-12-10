@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from "react";
+import { useId, useRef, type CSSProperties } from "react";
 import estilos from "./InfograficoCanva.module.css";
 import paginas from "./infograficos-canva.json";
 import { paineisDaPagina } from "./infograficos-paineis";
@@ -826,11 +826,25 @@ function TextoDaArte({ texto }: { texto: Texto[] }) {
 
 export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titulo: string }) {
   const id = useId();
+  const galeriaRef = useRef<HTMLDivElement>(null);
+  const imprimir = async () => {
+    const galeria = galeriaRef.current;
+    if (!galeria) return;
+    document.body.classList.add("imprimir-infografico");
+    galeria.setAttribute("data-imprimir", "true");
+    try {
+      await document.fonts.ready;
+      window.print();
+    } finally {
+      galeria.removeAttribute("data-imprimir");
+      document.body.classList.remove("imprimir-infografico");
+    }
+  };
   const artes = artePorEixo[eixo];
   if (!artes) return null;
 
-  return <div className={estilos.galeria}>
-    <h3 className={estilos.titulo}>Infográfico | {titulo}</h3>
+  return <div className={estilos.galeria} ref={galeriaRef}>
+    <div className={estilos.cabecalho}><h3 className={estilos.titulo}>Infográfico | {titulo}</h3><button type="button" className={estilos.imprimir} onClick={imprimir}><span className="material-symbols-rounded" aria-hidden="true">print</span> Imprimir / PDF</button></div>
     {artes.map((arte, pagina) => {
       const todosPaineis = paineisComFontes(arte.titulo) ?? paineisDaPagina(arte.titulo, arte.w, arte.h);
       const paineis = arte.titulo === "EMPREGO E RENDA" ? todosPaineis.slice(1) : todosPaineis;
@@ -842,7 +856,7 @@ export default function InfograficoCanva({ eixo, titulo }: { eixo: string; titul
       const base = Math.max(...paineis.map(p => p.y + p.h));
       const mosaico = { x, y, w: direita - x, h: base - y, largo: true };
       const vistas = [{ nome: "mosaico", paineis: [mosaico] }, { nome: "blocos", paineis }];
-      return <section key={arte.titulo} aria-label={arte.titulo} className={estilos.pagina}>
+      return <section key={arte.titulo} aria-label={arte.titulo} className={estilos.pagina} style={{ "--proporcao-impressao": mosaico.w / mosaico.h } as CSSProperties}>
         {vistas.map(vista => <div key={vista.nome} className={vista.nome === "mosaico" ? estilos.mosaico : estilos.blocos}>
         {vista.paineis.map((painel, bloco) => (
           <div key={bloco} className={estilos.moldura} data-largo={painel.largo || undefined}>
