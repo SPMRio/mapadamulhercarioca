@@ -106,10 +106,10 @@ export default function SecretariaPage() {
     <div className="portal-divider portal-divider-top" aria-hidden="true"/>
     <div className={styles.content}>
       <section className={styles.about} aria-labelledby="sobre-secretaria">
-        <p className={styles.eyebrow}>SOBRE NÓS</p>
-        <h2 id="sobre-secretaria">Conheça a Secretaria</h2>
         <div className={styles.aboutLayout}>
           <div className={styles.aboutText}>
+            <p className={styles.eyebrow}>SOBRE NÓS</p>
+            <h2 id="sobre-secretaria">Conheça a<br />Secretaria</h2>
             <p>A <strong>Secretaria de Políticas para Mulheres e Cuidado (SPM-Rio)</strong> formula e coordena as políticas públicas para mulheres no Município do Rio de Janeiro. Atua em três frentes: enfrentamento às violências, promoção da autonomia econômica e política pública de cuidados.</p>
             <p>Criada em 2013, a Secretaria ampliou de forma expressiva sua presença no território desde 2021. Hoje, conta com 23 equipamentos, entre eles Casas da Mulher Carioca, Núcleos Especializados de Atendimento à Mulher, Salas da Mulher Cidadã, Núcleos de Atendimento Psicoterapêutico e Centros Especializados de Atendimento à Mulher. No mesmo período, implementou mais de 30 políticas públicas, como o Cartão Mulher Carioca, o Cartão Move Mulher e o Cartão Órfãos do Feminicídio. Em 2025, incorporou formalmente a agenda do cuidado, o que levou ao seu nome atual.<br/>A atuação da secretaria recebeu reconhecimento nacional e internacional e beneficiou mais de 1 milhão de mulheres nos últimos cinco anos.</p>
             <p>O Mapa da Mulher Carioca Digital faz parte dessa estratégia. Ele reúne dados sobre a vida das mulheres na cidade para dar transparência e orientar políticas públicas baseadas em evidências.</p>
