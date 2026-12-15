@@ -938,3 +938,11 @@ section[aria-label="Explorar indicadores do eixo"] .radar-select-trigger.is-open
   body.imprimir-infografico *:not(:has([data-imprimir])):not([data-imprimir]):not([data-imprimir] *) { display:none!important; }
   body.imprimir-infografico *:has([data-imprimir]) { display:block!important; position:static!important; width:auto!important; max-width:none!important; height:auto!important; min-height:0!important; max-height:none!important; overflow:visible!important; padding:0!important; margin:0!important; transform:none!important; background:none!important; border:0!important; box-shadow:none!important; }
 }
+
+.portal-footer#sobre>p{justify-self:center;text-align:center;text-wrap:balance}
+.portal-footer#sobre>p>img{width:208px;margin-inline:auto}
+@media screen and (max-width:900px){
+  .portal-footer#sobre{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .portal-footer#sobre>div:first-child,.portal-footer#sobre .footer-links{grid-column:1;grid-row:auto;justify-self:center}
+  .portal-footer#sobre>p>img{width:188px}
+}
