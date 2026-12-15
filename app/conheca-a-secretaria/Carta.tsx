@@ -11,7 +11,7 @@ export default function Carta() {
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <article>
         <header>
-          <h2 id="carta-titulo">Carta da Secretária – Mapa da Mulher Carioca</h2>
+          <h2 id="carta-titulo">Carta da Secretária</h2>
           <button type="button" aria-label="Fechar carta" onClick={() => dialog.current?.close()}>×</button>
         </header>
         <div className={styles.letterText} tabIndex={0}>
