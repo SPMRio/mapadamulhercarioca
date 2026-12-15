@@ -14,7 +14,7 @@ const legenda = [
   {nome:"Abrigo Sigiloso", cor:"#db8158", icone:"lock"},
   {nome:"NEAP - Núcleo Especializado de Atendimento Psicoterapêutico", cor:"#7ed957", icone:"psychiatry"},
   {nome:"NEAM - Núcleo Especializado de Atendimento à Mulher", cor:"#ef78ca", icone:"favorite"},
-  {nome:"Casa e Sala da Mulher Cidadã", cor:"#2cb0a2", icone:"woman"},
+  {nome:"Programa Mulher Cidadã", cor:"#2cb0a2", icone:"woman"},
   {nome:"Programa Mulheres do Rio e Parceiros", cor:"#3d7492", icone:"handshake"},
 ];
 
