@@ -3294,7 +3294,9 @@ export default function RadarClient({
         <div style={{position:"relative",display:"block",width:"min(100%, 250px)",aspectRatio:"398 / 216",overflow:"hidden"}}>
           <img src="/titulo-mapa.png" alt="Mapa da Mulher Carioca" width={484} height={321} style={{position:"absolute",display:"block",width:"121.608%",height:"auto",maxWidth:"none",left:"-8.543%",top:"-23.611%"}} />
         </div>
-        <p>Uma iniciativa da Secretaria Especial de Políticas para Mulheres e Cuidados da Prefeitura do Rio.</p>
+        <p>
+          <img src="/logo-prefeitura-mulheres.svg" alt="Prefeitura Rio — Políticas para Mulheres e Cuidados" width={240} height={60} style={{display:"block",maxWidth:"100%",height:"auto",marginBottom:10,filter:"brightness(0) invert(1)"}} />
+          Uma iniciativa da Secretaria Especial de Políticas para Mulheres e Cuidados da Prefeitura do Rio.</p>
         <div className="footer-links">
           <a href="#inicio">Voltar ao topo ↑</a>
         </div>
