@@ -1,3 +1,4 @@
+import Carta from "./Carta";
 import type { Metadata } from "next";
 import styles from "./secretaria.module.css";
 import PortalHero from "../PortalHero";
@@ -113,6 +114,7 @@ export default function SecretariaPage() {
             <p>Criada em 2013, a Secretaria ampliou de forma expressiva sua presença no território desde 2021. Hoje, conta com 23 equipamentos, entre eles Casas da Mulher Carioca, Núcleos Especializados de Atendimento à Mulher, Salas da Mulher Cidadã, Núcleos de Atendimento Psicoterapêutico e Centros Especializados de Atendimento à Mulher. No mesmo período, implementou mais de 30 políticas públicas, como o Cartão Mulher Carioca, o Cartão Move Mulher e o Cartão Órfãos do Feminicídio. Em 2025, incorporou formalmente a agenda do cuidado, o que levou ao seu nome atual.<br/>A atuação da secretaria recebeu reconhecimento nacional e internacional e beneficiou mais de 1 milhão de mulheres nos últimos cinco anos.</p>
             <p>O Mapa da Mulher Carioca Digital faz parte dessa estratégia. Ele reúne dados sobre a vida das mulheres na cidade para dar transparência e orientar políticas públicas baseadas em evidências.</p>
           </div>
+          <div className={styles.portraits}>
           <figure className={styles.secretaryPortrait}>
             <svg className={styles.portraitCutout} viewBox="0 0 1160 1408" width="1160" height="1408" role="img" aria-label="Mariana Xavier da Silva">
               <defs>
@@ -131,7 +133,38 @@ export default function SecretariaPage() {
               <strong>Mariana Xavier da Silva</strong>
               <span>Secretária da Mulher</span>
             </figcaption>
+            <Carta/>
           </figure>
+          <figure className={styles.secretaryPortrait}>
+            <svg className={styles.portraitCutout} viewBox="0 0 1160 1408" width="1160" height="1408" role="img" aria-label="Eduardo Cavaliere">
+              <defs>
+                <filter id="contorno-retrato-prefeito" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+                  <feMorphology in="SourceAlpha" operator="dilate" radius="24" result="silhuetaBruta"/>
+                  <feGaussianBlur in="silhuetaBruta" stdDeviation="9" result="silhuetaSuave"/>
+                  <feComponentTransfer in="silhuetaSuave" result="silhueta"><feFuncA type="linear" slope="5" intercept="-2"/></feComponentTransfer>
+                  <feFlood floodColor="#6d2dad" result="roxo"/>
+                  <feComposite in="roxo" in2="silhueta" operator="in" result="contorno"/>
+                  <feMerge><feMergeNode in="contorno"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <defs>
+                <clipPath id="recorte-prefeito">
+                  <path d="M0 1102 Q48 1094 137 1054 L253 1005 Q300 981 326 936 L366 898 L370 780 L366 757 Q314 733 316 700 C290 622 292 518 342 532 L350 430 Q357 290 408 249 Q470 197 537 180 L659 147 Q767 126 815 198 Q882 221 891 277 Q950 343 935 464 L915 598 Q945 591 927 658 L910 768 Q915 789 892 806 Q884 902 796 993 L773 1033 L777 1067 C901 1116 1044 1111 1199 1229 V1600 H0Z"/>
+                </clipPath>
+              </defs>
+              <g filter="url(#contorno-retrato-prefeito)">
+                <g transform="translate(48 -100) scale(.887)" clipPath="url(#recorte-prefeito)">
+                  <image href="/eduardo-cavaliere.webp" width="1199" height="1600"/>
+                </g>
+              </g>
+            </svg>
+            <figcaption>
+              <strong>Eduardo Cavaliere</strong>
+              <span>Prefeito do Rio de Janeiro</span>
+            </figcaption>
+            <button className={styles.letterButton} type="button" disabled>Leia a carta do Prefeito</button>
+          </figure>
+          </div>
         </div>
         <div className={styles.pillars}>
           {[["volunteer_activism","Proteção e direitos","Atendimento e acolhimento às mulheres."],["work","Autonomia econômica","Formação, trabalho e oportunidades."],["diversity_3","Igualdade e cuidados","Políticas públicas em diferentes territórios."]].map(([icone,titulo,descricao])=><article key={titulo}><Icone nome={icone}/><h3>{titulo}</h3><p>{descricao}</p></article>)}
