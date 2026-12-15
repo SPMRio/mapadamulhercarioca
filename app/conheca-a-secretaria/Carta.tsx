@@ -6,7 +6,7 @@ import styles from "./secretaria.module.css";
 export default function Carta() {
   const dialog = useRef<HTMLDialogElement>(null);
   return <>
-    <button type="button" className={styles.letterButton} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>Leia a carta da Secretaria</button>
+    <button type="button" className={styles.letterButton} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>Leia a carta da Secretária</button>
     <dialog ref={dialog} className={styles.letter} aria-labelledby="carta-titulo"
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <article>
