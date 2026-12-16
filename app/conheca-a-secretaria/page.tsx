@@ -142,7 +142,6 @@ export default function SecretariaPage() {
               <strong>Eduardo Cavaliere</strong>
               <span>Prefeito do Rio de Janeiro</span>
             </figcaption>
-            <button className={styles.letterButton} type="button" disabled>Leia a carta do Prefeito</button>
           </figure>
           <figure className={styles.secretaryPortrait}>
             <svg className={styles.portraitCutout} viewBox="0 0 1160 1408" width="1160" height="1408" role="img" aria-label="Mariana Xavier da Silva">
